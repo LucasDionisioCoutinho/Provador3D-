@@ -275,14 +275,32 @@ const HF_SPACE = 'yisol/IDM-VTON';
 let hfClient = null;
 async function tryonInBrowser(personCanvas, garmentCanvas, description) {
   const { Client, handle_file } = await import('https://cdn.jsdelivr.net/npm/@gradio/client@2.9.0/dist/browser.js');
-  if (!hfClient) hfClient = await Client.connect(HF_SPACE);
+  if (!hfClient) { status('Conectando à IA gratuita...'); hfClient = await Client.connect(HF_SPACE, { events: ['data', 'status'] }); }
   const blob = (c) => new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.9));
-  const res = await hfClient.predict('/tryon', {
+  const job = hfClient.submit('/tryon', {
     dict: { background: handle_file(await blob(personCanvas)), layers: [], composite: null },
     garm_img: handle_file(await blob(garmentCanvas)),
     garment_des: description.slice(0, 200),
     is_checked: true, is_checked_crop: true, denoise_steps: 30, seed: 42,
   });
+  // Mostra a fila e desiste depois de 5 minutos, para não ficar travado sem aviso.
+  const LIMIT = 5 * 60 * 1000, t0 = Date.now();
+  let res = null, timer;
+  const timeout = new Promise((_, no) => { timer = setTimeout(() => { try { job.cancel(); } catch {} no(new Error('timeout')); }, LIMIT); });
+  const run = (async () => {
+    for await (const msg of job) {
+      if (msg.type === 'status') {
+        const secs = Math.round((Date.now() - t0) / 1000);
+        if (msg.stage === 'error') throw new Error(msg.message || 'erro na IA');
+        if (msg.stage === 'pending' && msg.position != null) status(`Na fila da IA gratuita: posição ${msg.position + 1}${msg.queue_size ? ' de ' + msg.queue_size : ''}${msg.eta ? ', cerca de ' + Math.round(msg.eta) + ' s' : ''}. (${secs} s)`);
+        else if (msg.stage === 'pending') status(`Aguardando a IA gratuita começar... (${secs} s)`);
+        else if (msg.stage === 'generating') status(`A IA está vestindo a peça... (${secs} s)`);
+      } else if (msg.type === 'data') { res = msg; break; }
+    }
+    return res;
+  })();
+  try { res = await Promise.race([run, timeout]); } finally { clearTimeout(timer); }
+  if (!res) throw new Error('a IA terminou sem resposta');
   const out = res.data?.[0];
   const url = typeof out === 'string' ? out : out?.url;
   if (!url) throw new Error('a IA não devolveu imagem');
@@ -307,7 +325,10 @@ async function runAI(id) {
       try { image = await tryonInBrowser(state.photo, gc, g.description || g.name); }
       catch (e) {
         const m = String(e?.message || e);
-        throw new Error(/quota|limit/i.test(m) ? 'a IA gratuita atingiu o limite de uso por hoje neste aparelho; tente mais tarde' : 'a IA gratuita está ocupada ou fora do ar; tente de novo em alguns minutos');
+        console.error('IA gratuita:', e);
+        throw new Error(m === 'timeout' ? 'a IA gratuita passou de 5 minutos na fila; tente de novo mais tarde'
+          : /quota|limit|GPU/i.test(m) ? 'a IA gratuita atingiu o limite de uso grátis deste aparelho (' + m.slice(0, 120) + ')'
+          : 'a IA gratuita respondeu com erro: ' + m.slice(0, 160));
       }
     } else {
       const r = await fetch('api/tryon', {
