@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Provador virtual</title>
+<meta name="claude:search" content="Provador virtual de loja de roupas: a pessoa envia uma foto de corpo inteiro, escolhe peças do catálogo e o tamanho (P, M, G, GG) e vê a roupa encaixada no corpo, mais justa ou mais folgada conforme o tamanho. Layout claro, pensado para celular.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: balcão de loja, direto e amigável
+   IDEA: o espelho do provador, com etiquetas de tamanho penduradas
+   PICTURE: a foto da pessoa vestida é o centro; o resto são controles
+   COLOUR and TYPE: off-white, tinta quase preta, verde-garrafa de destaque; Fraunces + Inter
+   LAYOUT: celular primeiro: foto, tamanho, peças; no computador, foto à esquerda */
+:root{color-scheme:light dark;--bg:light-dark(#f6f3ee,#141311);--card:light-dark(#fff,#1e1c1a);--ink:light-dark(#1d1b19,#f1ede6);--mute:light-dark(#6d6760,#a59e95);--line:light-dark(#e4ded5,#34302b);--accent:light-dark(#1f4d3a,#5fae8a);--accent-ink:light-dark(#fff,#0f1a14);--stage:light-dark(#ece7df,#26231f);--ok:light-dark(#1f6b45,#6fcf9b);--warn:light-dark(#9a5a00,#f0b45a);--bad:light-dark(#a3261b,#ff8a7a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+header{padding:14px max(4vw,16px);border-bottom:1px solid var(--line);background:var(--card)}
+header h1{font:600 24px/1.1 Fraunces,Georgia,serif;margin:0}
+header p{margin:2px 0 0;color:var(--mute);font-size:14px}
+main{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;padding:16px max(4vw,12px) 40px;max-width:1200px;margin:auto;align-items:start}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr);gap:14px}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+h2{font:600 16px/1.2 Inter,sans-serif;margin:0 0 10px}
+.mirror{position:sticky;top:12px;z-index:5}
+.side{display:grid;gap:14px}
+@media(max-width:820px){.mirror{top:0;margin:-16px calc(-1*max(4vw,12px)) 0;padding:8px max(4vw,12px);background:var(--bg);box-shadow:0 6px 12px -10px rgba(0,0,0,.4)}.stage{min-height:200px}.mirror .stage canvas{max-height:40vh}}
+.stage{position:relative;background:var(--stage);border-radius:10px;min-height:360px;display:grid;place-items:center;overflow:hidden;touch-action:none}
+.stage canvas{max-width:100%;max-height:70vh;display:block}
+.drop{text-align:center;padding:32px 18px;color:var(--mute)}
+.drop strong{display:block;color:var(--ink);font-size:18px;margin-bottom:6px}
+.badges{position:absolute;left:8px;right:8px;bottom:8px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
+.badge{background:var(--card);border-radius:999px;padding:4px 10px;font-size:13px;font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.badge.ok{color:var(--ok)}.badge.warn{color:var(--warn)}.badge.bad{color:var(--bad)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+button,.btn{font:500 15px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.primary{background:var(--accent)!important;border-color:var(--accent)!important;color:var(--accent-ink)!important}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible,label.btn:focus-within,summary:focus-visible{outline:3px solid #e0a43a;outline-offset:2px}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+label.btn{display:inline-flex;align-items:center;position:relative}
+.chips{display:inline-flex;gap:6px;flex-wrap:wrap}
+.chips button{min-width:44px;padding:0 8px;font-weight:600}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chips button.rec{position:relative}
+.chips button.rec::after{content:'';position:absolute;top:5px;right:5px;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.sizebox{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.sizebox p{margin:0 0 8px;font-size:14px;color:var(--mute)}
+details{margin-top:8px;font-size:14px}
+summary{cursor:pointer;color:var(--accent);font-weight:500;min-height:32px;display:flex;align-items:center}
+.calc{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:6px}
+.calc label{display:grid;font-size:13px;color:var(--mute)}
+.calc input{font:16px Inter,sans-serif;width:96px;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.items{display:grid;gap:12px}
+.item{display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--bg)}
+.item.on{border-color:var(--accent)}
+.item .ph{background:#fff;border-radius:8px;display:grid;place-items:center;aspect-ratio:1}
+.item .ph.dark{background:#d9d3c9}
+.item img{max-width:88%;max-height:88%;display:block}
+.item b{display:block;font-weight:600}
+.item .price{display:block;color:var(--mute);font-size:14px}
+.item .fitline{font-size:13px;font-weight:600;min-height:1.3em;margin-top:4px}
+.status{font-size:14px;color:var(--mute);margin-top:10px;min-height:1.5em}
+.status.err{color:var(--bad)}
+.note{font-size:13px;color:var(--mute);margin:12px 0 0}
+input[type=range]{width:140px;accent-color:var(--accent)}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.compare img{width:100%;border-radius:8px}
+[hidden]{display:none!important}
+.stage.busy::after{content:"Trocando a roupa...";position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.45);color:#fff;font-weight:600;font-size:18px;animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{background:rgba(0,0,0,.3)}}
+@media(prefers-reduced-motion:reduce){.stage.busy::after{animation:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Provador virtual</h1>
+  <p>Envie uma foto, escolha a peça e o tamanho, e veja como fica em você.</p>
+</header>
+<main>
+  <section class="mirror" aria-label="Sua foto">
+    <div class="stage" id="stage">
+      <div class="drop" id="drop"><strong>Comece pela sua foto</strong>De frente, corpo inteiro, braços um pouco afastados do corpo e boa luz.</div>
+      <canvas id="cv" hidden></canvas>
+      <div class="badges" id="badges"></div>
+    </div>
+  </section>
+
+  <div class="side">
+    <section class="panel">
+      <div class="row" style="margin-top:0">
+        <label class="btn primary" id="pick">Escolher foto<input type="file" id="file" accept="image/*"></label>
+        <div class="chips" role="group" aria-label="Modo" id="modes" hidden>
+          <button id="m-ai" aria-pressed="false">Trocar roupa (IA)</button>
+          <button id="m-preview" aria-pressed="true">Prévia de tamanho</button>
+        </div>
+      </div>
+      <div class="row" id="adjust" hidden>
+        <label>Ajuste <input type="range" id="scale" min="80" max="125" value="100" aria-label="Ajuste de tamanho na foto"></label>
+        <button id="reset">Reencaixar</button>
+      </div>
+      <div class="status" id="status" role="status">Dica: arraste a peça na foto para ajustar a posição.</div>
+      <div class="compare" id="compare" hidden></div>
+      <p class="note" id="ai-note" hidden></p>
+    </section>
+    <section class="panel" aria-labelledby="t-tam">
+      <h2 id="t-tam">Seu tamanho</h2>
+      <p class="note" style="margin:0 0 8px">Que tamanho você costuma vestir?</p>
+      <div class="chips" id="body-size" role="group" aria-label="Seu tamanho"></div>
+      <details id="calc-box">
+        <summary>Não sei, calcular pela altura e peso</summary>
+        <form class="calc" id="calc">
+          <label>Altura (cm)<input id="h" type="number" inputmode="numeric" min="120" max="220" placeholder="175"></label>
+          <label>Peso (kg)<input id="w" type="number" inputmode="numeric" min="30" max="200" placeholder="72"></label>
+          <button>Calcular</button>
+        </form>
+        <p class="note" id="calc-out"></p>
+      </details>
+    </section>
+
+    <section class="panel" aria-labelledby="t-cat">
+      <h2 id="t-cat">Peças</h2>
+      <div class="items" id="items"></div>
+      <p class="note">Toque na peça para vestir ou tirar. Escolha o tamanho da peça para ver se fica justa ou folgada. O ponto verde marca o tamanho recomendado para você.</p>
+    </section>
+  </div>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
