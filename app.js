@@ -281,7 +281,7 @@ async function tryonInBrowser(personCanvas, garmentCanvas, description) {
     dict: { background: handle_file(await blob(personCanvas)), layers: [], composite: null },
     garm_img: handle_file(await blob(garmentCanvas)),
     garment_des: description.slice(0, 200),
-    is_checked: true, is_checked_crop: true, denoise_steps: 30, seed: 42,
+    is_checked: true, is_checked_crop: true, denoise_steps: 40, seed: 42,
   });
   // Mostra a fila e desiste depois de 5 minutos, para não ficar travado sem aviso.
   const LIMIT = 5 * 60 * 1000, t0 = Date.now();

@@ -10,7 +10,7 @@ export const SIZES = ['P', 'M', 'G', 'GG'];
 export const CATALOG = [
   {
     id: 'camiseta-branca', name: 'Camiseta branca NY', price: 149.9, img: 'produtos/camiseta.png',
-    description: 'white short sleeve crew neck t-shirt with small navy NY logo on the chest',
+    description: 'white short sleeve crew neck t-shirt, regular fit, straight even hem ending at the waist, small navy NY logo on the chest',
     slot: 'top', category: 'tops',
     fit: { from: 'shoulders', to: 'hips', top: [259, 85], bottom: [259, 560], refWidth: 255 },
   },
