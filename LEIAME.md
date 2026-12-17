@@ -1,3 +1,5 @@
+> **Novo:** o MVP com React + Node (widget em modal, motor FASHN com CatVTON e Gemini como alternativas, botão automático na Nuvemshop, LGPD, limites e testes) está em [`mvp/`](mvp/README.md). O que segue abaixo é o protótipo estático anterior, publicado no GitHub Pages.
+
 # Provador virtual: protótipo
 
 ## Novidades (v2)

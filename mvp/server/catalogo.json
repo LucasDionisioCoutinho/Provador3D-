@@ -1,0 +1,9 @@
+[
+  {"id": "corinthians-arte-preta", "nome": "Camiseta Corinthians Arte Preto", "imagem": "/roupas/corinthians-arte-preta.jpg", "tipo": "upper", "fotoPeca": "model", "preco": 129.9},
+  {"id": "corinthians-retro-kalunga", "nome": "Camiseta Corinthians Retrô 1990 Kalunga listrada", "imagem": "/roupas/corinthians-retro-kalunga.jpg", "tipo": "upper", "fotoPeca": "flat-lay", "preco": 279.9},
+  {"id": "camiseta-ny-branca", "nome": "Camiseta New Era NY Yankees branca", "imagem": "/roupas/camiseta-ny-branca.png", "tipo": "upper", "fotoPeca": "flat-lay", "preco": 149.9},
+  {"id": "bermuda-cargo-preta", "nome": "Bermuda Futwear cargo preta", "imagem": "/roupas/bermuda-cargo-preta.png", "tipo": "lower", "fotoPeca": "flat-lay", "preco": 79.9},
+  {"id": "camiseta-lisa", "nome": "Camiseta branca lisa", "imagem": "/roupas/camiseta-lisa.png", "tipo": "upper", "preco": 89.9},
+  {"id": "camiseta-estampada", "nome": "Camiseta listrada com bolinhas", "imagem": "/roupas/camiseta-estampada.png", "tipo": "upper", "preco": 109.9},
+  {"id": "regata-justa", "nome": "Regata canelada justa", "imagem": "/roupas/regata-justa.png", "tipo": "upper", "preco": 69.9}
+]

@@ -1,0 +1,5 @@
+node_modules
+.env
+dist
+server/test/fotos/
+server/test/resultados/

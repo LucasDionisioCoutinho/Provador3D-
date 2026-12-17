@@ -1,0 +1,193 @@
+// Testes da API com um motor falso: validam as regras sem gastar cota de IA.
+// Rode com: npm test
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import sharp from 'sharp';
+import { criarApp } from '../src/app.js';
+import { ErroMotor } from '../motores/erros.js';
+
+const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+const servidores = [];
+const logs = [];
+const logOriginal = console.log;
+before(() => { console.log = (...a) => { logs.push(a.join(' ')); }; });
+after(() => { console.log = logOriginal; servidores.forEach((s) => s.close()); });
+
+async function subir(motor, opcoes = {}) {
+  const app = criarApp({ motor: { nome: 'falso', provedor: 'teste', ...motor }, ...opcoes });
+  const s = app.listen(0);
+  servidores.push(s);
+  await new Promise((r) => s.once('listening', r));
+  return `http://127.0.0.1:${s.address().port}`;
+}
+
+const fotoBoa = () => sharp({ create: { width: 600, height: 800, channels: 3, background: { r: 150, g: 140, b: 130 } } }).jpeg().toBuffer();
+const motorOk = { provar: async (p) => sharp(p).jpeg().toBuffer() };
+let visitante = 0;
+
+async function enviar(base, { foto, roupa = 'camiseta-lisa', tipo = 'image/jpeg', nome = 'foto.jpg', id } = {}) {
+  const form = new FormData();
+  form.append('roupa', roupa);
+  if (foto) form.append('foto', new Blob([foto], { type: tipo }), nome);
+  const r = await fetch(`${base}/api/provar`, { method: 'POST', body: form, headers: { 'X-Visitante': id || `v${++visitante}` } });
+  const tipoResp = r.headers.get('content-type') || '';
+  return { status: r.status, headers: r.headers, corpo: tipoResp.includes('json') ? await r.json() : Buffer.from(await r.arrayBuffer()) };
+}
+
+test('foto boa: devolve JPEG e cabeçalhos', async () => {
+  const base = await subir(motorOk);
+  const r = await enviar(base, { foto: await fotoBoa() });
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get('content-type'), 'image/jpeg');
+  assert.equal(r.headers.get('x-provas-restantes'), '4');
+  assert.equal((await sharp(r.corpo).metadata()).format, 'jpeg');
+});
+
+test('formato errado: GIF, texto com extensão .jpg e WebP são recusados (415)', async () => {
+  const base = await subir(motorOk);
+  const gif = await sharp({ create: { width: 600, height: 800, channels: 3, background: '#888' } }).gif().toBuffer();
+  const webp = await sharp({ create: { width: 600, height: 800, channels: 3, background: '#888' } }).webp().toBuffer();
+  for (const [foto, tipo, nome] of [[gif, 'image/gif', 'a.gif'], [Buffer.from('não sou imagem'), 'image/jpeg', 'falsa.jpg'], [webp, 'image/webp', 'a.webp']]) {
+    const r = await enviar(base, { foto, tipo, nome });
+    assert.equal(r.status, 415, nome);
+    assert.equal(r.corpo.erro, 'formato');
+    assert.match(r.corpo.mensagem, /JPG ou PNG/);
+  }
+});
+
+test('foto grande demais (6 MB) é recusada (413)', async () => {
+  const base = await subir(motorOk);
+  const grande = Buffer.concat([await fotoBoa(), Buffer.alloc(6 * 1024 * 1024)]);
+  const r = await enviar(base, { foto: grande });
+  assert.equal(r.status, 413);
+  assert.match(r.corpo.mensagem, /5 MB/);
+});
+
+test('foto escura, estourada ou pequena: erro claro (422)', async () => {
+  const base = await subir(motorOk);
+  const casos = [
+    [{ r: 20, g: 20, b: 25 }, 600, /escura/],
+    [{ r: 250, g: 250, b: 250 }, 600, /clara demais/],
+    [{ r: 150, g: 140, b: 130 }, 200, /resolução baixa/],
+  ];
+  for (const [cor, lado, msg] of casos) {
+    const foto = await sharp({ create: { width: lado, height: lado, channels: 3, background: cor } }).png().toBuffer();
+    const r = await enviar(base, { foto, tipo: 'image/png', nome: 'a.png' });
+    assert.equal(r.status, 422);
+    assert.match(r.corpo.mensagem, msg);
+  }
+});
+
+test('sem foto ou peça inexistente: 400', async () => {
+  const base = await subir(motorOk);
+  assert.equal((await enviar(base, {})).status, 400);
+  assert.equal((await enviar(base, { foto: await fotoBoa(), roupa: '../../etc/passwd' })).status, 400);
+});
+
+test('limite: 5 provas por visitante por dia, a 6ª recebe 429', async () => {
+  const base = await subir(motorOk);
+  const foto = await fotoBoa();
+  const status = [];
+  for (let i = 0; i < 6; i++) status.push((await enviar(base, { foto, id: 'mesma-cliente' })).status);
+  assert.deepEqual(status, [200, 200, 200, 200, 200, 429]);
+  const r = await enviar(base, { foto, id: 'mesma-cliente' });
+  assert.match(r.corpo.mensagem, /Volte amanhã/);
+  // erro de foto não gasta prova
+  const outra = await enviar(base, { foto: Buffer.from('x'), id: 'outra' });
+  assert.equal(outra.status, 415);
+  assert.equal((await enviar(base, { foto, id: 'outra' })).headers.get('x-provas-restantes'), '4');
+});
+
+test('motor lotado: mensagem amigável (503) e a prova é devolvida', async () => {
+  const base = await subir({ provar: async () => { throw new ErroMotor('lotado', 'O provador gratuito está lotado agora. Tente de novo em alguns minutos.', 'ZeroGPU quota'); } });
+  const r = await enviar(base, { foto: await fotoBoa(), id: 'c1' });
+  assert.equal(r.status, 503);
+  assert.match(r.corpo.mensagem, /lotado/);
+  assert.equal(r.headers.get('x-provas-restantes'), '5');
+});
+
+test('timeout: motor que demora mais que o limite recebe 504 e é cancelado', async () => {
+  let cancelado = false;
+  const base = await subir({
+    provar: (p, r, { signal }) => new Promise((ok, falha) => {
+      const t = setTimeout(() => ok(p), 5000);
+      signal.addEventListener('abort', () => { cancelado = true; clearTimeout(t); falha(signal.reason); });
+    }),
+  }, { timeoutMs: 300 });
+  const ini = Date.now();
+  const r = await enviar(base, { foto: await fotoBoa() });
+  assert.equal(r.status, 504);
+  assert.ok(Date.now() - ini < 2000);
+  assert.ok(cancelado);
+  assert.match(r.corpo.mensagem, /demorou/);
+});
+
+test('fila: 1 rodando + 1 esperando; a 3ª prova simultânea recebe 503 na hora', async () => {
+  const base = await subir({ provar: async (p) => { await espera(400); return p; } }, { concorrencia: 1, filaMax: 1 });
+  const foto = await fotoBoa();
+  const rs = await Promise.all([0, 1, 2].map(async (i) => { await espera(i * 60); return enviar(base, { foto }); }));
+  assert.deepEqual(rs.map((r) => r.status).sort(), [200, 200, 503]);
+  assert.match(rs.find((r) => r.status === 503).corpo.mensagem, /lotado/);
+});
+
+test('privacidade: a foto é zerada na memória e nenhum log contém imagem', async () => {
+  let recebida;
+  const base = await subir({ provar: async (p) => { recebida = p; return sharp(p).jpeg().toBuffer(); } });
+  await enviar(base, { foto: await fotoBoa() });
+  await espera(50);
+  assert.ok(recebida.length > 0);
+  assert.ok(recebida.every((b) => b === 0), 'buffer da foto deveria estar zerado');
+  const tudo = logs.join('\n');
+  assert.doesNotMatch(tudo, /[A-Za-z0-9+/]{200,}/, 'log não pode ter base64');
+  assert.doesNotMatch(tudo, /127\.0\.0\.1|::1/, 'log não pode ter IP');
+});
+
+test('motor travado que ignora o cancelamento: responde 504 e não prende a fila', async () => {
+  let chamadas = 0;
+  const motor = { provar: async (p) => { chamadas++; if (chamadas === 1) return new Promise(() => {}); return sharp(p).jpeg().toBuffer(); } };
+  const base = await subir(motor, { timeoutMs: 300, concorrencia: 1 });
+  const r1 = await enviar(base, { foto: await fotoBoa() });
+  assert.equal(r1.status, 504);
+  const r2 = await enviar(base, { foto: await fotoBoa() });
+  assert.equal(r2.status, 200);
+});
+
+test('peça da loja por URL: só aceita HTTPS do CDN da Nuvemshop e um tipo válido', async () => {
+  const base = await subir(motorOk);
+  const casos = [
+    ['https://evil.example.com/a.webp', 'upper'],
+    ['http://dcdn-us.mitiendanube.com/stores/1/a.webp', 'upper'], // sem HTTPS
+    ['https://mitiendanube.com.evil.io/a.webp', 'upper'], // domínio parecido
+    ['https://127.0.0.1/a.webp', 'upper'],
+    ['https://dcdn-us.mitiendanube.com/stores/1/a.webp', 'sapato'], // tipo inválido
+  ];
+  for (const [url, tipo] of casos) {
+    const form = new FormData();
+    form.append('roupaUrl', url); form.append('tipo', tipo);
+    form.append('foto', new Blob([await fotoBoa()], { type: 'image/jpeg' }), 'f.jpg');
+    const r = await fetch(`${base}/api/provar`, { method: 'POST', body: form, headers: { 'X-Visitante': `u${++visitante}` } });
+    assert.equal(r.status, 400, url);
+    assert.equal(r.headers.get('x-provas-restantes'), '5', 'recusa não gasta prova');
+  }
+});
+
+test('peça da loja por URL: baixa a foto do CDN (WebP) e manda ao motor com o tipo certo', async () => {
+  const fetchOriginal = globalThis.fetch;
+  const webp = await sharp({ create: { width: 500, height: 600, channels: 3, background: '#111' } }).webp().toBuffer();
+  globalThis.fetch = (url, op) => String(url).startsWith('https://dcdn-us.mitiendanube.com/')
+    ? Promise.resolve(new Response(webp, { headers: { 'content-type': 'image/webp' } }))
+    : fetchOriginal(url, op);
+  try {
+    let recebido;
+    const base = await subir({ provar: async (p, roupa, op) => { recebido = { formato: (await sharp(roupa).metadata()).format, tipo: op.tipo, fotoPeca: op.fotoPeca }; return sharp(p).jpeg().toBuffer(); } });
+    const form = new FormData();
+    form.append('roupaUrl', 'https://dcdn-us.mitiendanube.com/stores/004/435/066/products/teste-1024-1024.webp');
+    form.append('tipo', 'lower');
+    form.append('foto', new Blob([await fotoBoa()], { type: 'image/jpeg' }), 'f.jpg');
+    const r = await fetchOriginal(`${base}/api/provar`, { method: 'POST', body: form, headers: { 'X-Visitante': `u${++visitante}` } });
+    assert.equal(r.status, 200);
+    assert.deepEqual(recebido, { formato: 'jpeg', tipo: 'lower', fotoPeca: 'auto' });
+  } finally {
+    globalThis.fetch = fetchOriginal;
+  }
+});
