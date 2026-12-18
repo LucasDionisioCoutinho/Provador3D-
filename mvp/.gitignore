@@ -3,3 +3,5 @@ node_modules
 dist
 server/test/fotos/
 server/test/resultados/
+
+server/dados/

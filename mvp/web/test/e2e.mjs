@@ -32,7 +32,7 @@ function acharChrome() {
 
 const servidor = spawn(process.execPath, ['src/index.js'], {
   cwd: SERVIDOR,
-  env: { ...process.env, MOTOR: 'teste', PORT: String(PORTA), LIMITE_DIARIO: '50', TESTE_ATRASO_MS: '1500' },
+  env: { ...process.env, BANCO: ':memory:', MOTOR: 'teste', PORT: String(PORTA), LIMITE_DIARIO: '50', TESTE_ATRASO_MS: '1500' },
   stdio: ['ignore', 'pipe', 'inherit'],
 });
 await new Promise((ok) => servidor.stdout.on('data', (d) => String(d).includes('Provador em') && ok()));

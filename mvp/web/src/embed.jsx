@@ -1,5 +1,8 @@
 // Versão "cola no site": um único <script> que a loja põe no tema.
-//   <script src="https://SEU-SERVIDOR/widget/provador-widget.js" data-api="https://SEU-SERVIDOR" data-loja="Minha Loja"></script>
+//   <script src="https://SEU-SERVIDOR/widget/provador-widget.js" data-api="https://SEU-SERVIDOR" data-loja-id="minha-loja"></script>
+// data-loja-id é o código da loja cadastrado no servidor (npm run lojas -- criar ...). O servidor
+// confere o plano e o domínio; se a loja estiver sem provas no mês ou desativada, o botão não aparece.
+// data-loja="Nome" (opcional) é o nome mostrado no aviso de privacidade; sem ele, vem do cadastro.
 //
 // Em loja Nuvemshop, o botão "Provar em mim" aparece sozinho abaixo do "Comprar" em toda
 // página de produto de roupa (lê nome e foto da própria página). Para desligar: data-auto="off".
@@ -15,11 +18,14 @@ import { useEffect, useState } from 'react';
 import { Provador } from './widget/Provador.jsx';
 import { usarArquivosDe } from './widget/checarFoto.js';
 import { pecaDaPagina, lugarDoBotao } from './widget/nuvemshop.js';
+import { usarLoja, buscarLoja, registrarEvento } from './widget/api.js';
 import css from './widget/provador.css?inline';
 
 const script = document.currentScript;
 const api = script?.dataset.api || '';
-const loja = script?.dataset.loja || 'esta loja';
+const lojaId = script?.dataset.lojaId || '';
+let nomeLoja = script?.dataset.loja || '';
+usarLoja(lojaId);
 const automatico = script?.dataset.auto !== 'off';
 const textoBotao = script?.dataset.texto || 'Provar em mim';
 const cor = script?.dataset.cor || '';
@@ -66,27 +72,44 @@ function copiarCorDoComprar(comprar) {
   usarCor(`rgb(${c[0]}, ${c[1]}, ${c[2]})`);
 }
 
+// Relatório da loja: depois de uma prova, o próximo clique em "Comprar" conta como compra após prova.
+let esperandoCompra = null;
+document.addEventListener('click', (e) => {
+  if (esperandoCompra && e.target.closest('[data-store="product-buy-button"]')) {
+    registrarEvento(api, 'comprou_apos_prova', esperandoCompra);
+    esperandoCompra = null;
+  }
+}, true);
+
 function Widget() {
   const [roupa, setRoupa] = useState(null); // id do catálogo (botões manuais)
   const [externa, setExterna] = useState(null); // peça lida da página
   useEffect(() => {
     const clique = (e) => {
       const b = e.target.closest('[data-provador-roupa]');
-      if (b) { e.preventDefault(); setRoupa(b.dataset.provadorRoupa); return; }
-      if (e.target.closest('.pv-gatilho')) { e.preventDefault(); setExterna(pecaDaPagina()); }
+      if (b) { e.preventDefault(); registrarEvento(api, 'abriu', b.dataset.provadorRoupa); setRoupa(b.dataset.provadorRoupa); return; }
+      if (e.target.closest('.pv-gatilho')) {
+        e.preventDefault();
+        const peca = pecaDaPagina();
+        registrarEvento(api, 'abriu', peca?.nome);
+        setExterna(peca);
+      }
     };
     document.addEventListener('click', clique);
     window.Provador = { abrir: (id) => setRoupa(id), abrirPeca: (peca) => setExterna(peca) };
     return () => document.removeEventListener('click', clique);
   }, []);
   const fechar = () => { setRoupa(null); setExterna(null); };
-  return <Provador aberto={!!roupa || !!externa} roupaInicial={roupa} pecaExterna={externa} api={api} loja={loja} marca={marca} onFechar={fechar} />;
+  return <Provador aberto={!!roupa || !!externa} roupaInicial={roupa} pecaExterna={externa} api={api} loja={nomeLoja || 'esta loja'} marca={marca} onFechar={fechar}
+    onProvou={(peca) => { esperandoCompra = peca?.nome || 'peça'; }} />;
 }
 
 // Põe o botão abaixo do "Comprar". O tema da loja às vezes redesenha essa parte
 // (troca de tamanho/cor), então o botão é recolocado se sumir.
+let botaoContado = false;
 function colocarBotao() {
-  if (!pecaDaPagina() || document.querySelector('.pv-gatilho')) return;
+  const peca = pecaDaPagina();
+  if (!peca || document.querySelector('.pv-gatilho')) return;
   const lugar = lugarDoBotao();
   if (!lugar) return;
   const botao = document.createElement('button');
@@ -102,6 +125,8 @@ function colocarBotao() {
   copiarCorDoComprar(comprar);
   copiarFonteDoTitulo();
   lugar.insertAdjacentElement('afterend', botao);
+  // O tema pode redesenhar e o botão ser recolocado: conta uma vez por página.
+  if (!botaoContado) { botaoContado = true; registrarEvento(api, 'botao', peca.nome); }
 }
 
 usarArquivosDe((api || location.origin) + '/mediapipe/');
@@ -114,7 +139,12 @@ raiz.id = 'provador-virtual';
 document.body.appendChild(raiz);
 createRoot(raiz).render(<Widget />);
 
-if (automatico) {
+// Só mostra o botão se o servidor liberar: loja ativa, site certo e provas no mês
+// (sem código de loja, só se o servidor aceitar sites sem cadastro).
+async function iniciarBotao() {
+  const situacao = await buscarLoja(api);
+  if (!situacao?.disponivel) return;
+  nomeLoja ||= situacao.nome || '';
   colocarBotao();
   let agendado = false;
   new MutationObserver(() => {
@@ -123,3 +153,5 @@ if (automatico) {
     requestAnimationFrame(() => { agendado = false; colocarBotao(); });
   }).observe(document.body, { childList: true, subtree: true });
 }
+
+if (automatico) iniciarBotao();

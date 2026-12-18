@@ -7,6 +7,7 @@
 //
 // Saída: test/resultados/ (imagens, comparações e motores.json)
 import 'dotenv/config';
+process.env.BANCO = ':memory:';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

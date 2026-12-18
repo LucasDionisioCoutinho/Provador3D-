@@ -15,10 +15,13 @@ mvp/
 │   │   ├── app.js          rotas: POST /api/provar, GET /api/catalogo, /api/limite, /api/saude
 │   │   ├── validacao.js    formato, tamanho, resolução e luz da foto
 │   │   ├── limite.js       5 provas por visitante por dia
+│   │   ├── lojas.js        lojas cadastradas, provas do mês e relatório (SQLite em dados/)
+│   │   ├── planos.js       planos e preços
 │   │   ├── fila.js         fila simples (1 rodando, 5 esperando)
 │   │   ├── roupaExterna.js baixa a foto da peça da página da loja (só CDN da Nuvemshop)
 │   │   ├── pecaLarga.js    decide pelo nome/tipo se a peça vai para o motor de peças largas
 │   │   └── conferirFundo.js confere se a IA manteve o cenário da foto da cliente
+│   ├── scripts/lojas.mjs   cadastro das lojas pelo terminal (npm run lojas)
 │   ├── catalogo.json       o catálogo: id, nome, imagem, tipo, preço
 │   ├── public/roupas/      imagens das peças da demonstração
 │   └── test/               testes automáticos e testes com os motores reais
@@ -30,7 +33,7 @@ mvp/
 
 ## Como rodar
 
-Precisa de Node.js 20 ou mais novo.
+Precisa de Node.js 22.13 ou mais novo (usa o SQLite que vem com o Node).
 
 ```bash
 cd mvp/server
@@ -60,18 +63,45 @@ Para testar a tela sem IA (nada sai do computador): `MOTOR=teste npm start`.
 
 Os outros valores (`LIMITE_DIARIO`, `TIMEOUT_MS`, `FILA_MAX`…) estão explicados no `.env.example`.
 
+## Várias lojas
+
+Cada loja é cadastrada no servidor com um código, os domínios do site e o plano. O botão só aparece se a loja está ativa, o site é um dos domínios dela (o `www.` e outros subdomínios valem) e ainda há provas no mês (ou ela aceitou provas extras).
+
+```bash
+cd mvp/server
+npm run lojas -- criar futwear --nome "Futwear" --dominios lojafutwear.com.br --plano piloto
+npm run lojas -- listar
+npm run lojas -- relatorio futwear            # mês atual; ou relatorio futwear 2026-12
+npm run lojas -- plano futwear essencial      # trocar de plano
+npm run lojas -- extra futwear sim            # passar do limite, cobrando por prova extra
+npm run lojas -- dominios futwear lojafutwear.com.br,futwear.com.br
+npm run lojas -- desativar futwear            # ou ativar
+```
+
+| Plano | Provas no mês | Preço |
+|---|---|---|
+| `piloto` | 150 | grátis (só a Futwear) |
+| `essencial` | 150 | R$ 199,90 |
+| `profissional` | 500 | R$ 449,90 |
+| `avancado` | 1.500 | R$ 1.149,90 |
+| prova extra | — | R$ 1,50 |
+
+O mês vira no horário de Brasília. Prova que falha não conta. O relatório mostra páginas com o botão, quantas abriram o provador, provas entregues, quantas clicaram em Comprar depois de provar, as peças mais provadas e o valor do mês. O banco guarda só contadores por dia, nada da cliente. Ele fica em `server/dados/talyo.db` (fora do git; outro caminho com `BANCO=`). **Faça backup desse arquivo**: é ele que diz quanto cobrar.
+
+Em produção, ponha `EXIGIR_LOJA=1` no `.env`: sem isso, sites sem código também conseguem usar o provador (bom só para a demonstração local).
+
 ## Colocar no site da loja
 
 ```html
 <script src="https://SEU-SERVIDOR/widget/provador-widget.js"
-        data-api="https://SEU-SERVIDOR" data-loja="Minha Loja"></script>
+        data-api="https://SEU-SERVIDOR" data-loja-id="futwear"></script>
 
 <button data-provador-roupa="camiseta-lisa">Provar em mim</button>
 ```
 
-**Na Nuvemshop**, só a tag `<script>` basta: o botão "Provar em mim" aparece sozinho abaixo do "Comprar" nas páginas de produto de roupa (lê o nome e a foto da própria página; tênis, acessórios e infantil ficam de fora). A janela copia a cor do botão "Comprar", a fonte e o arredondamento da loja. Opções na tag: `data-cor="#ff6a00"`, `data-estilo="cheio"`, `data-texto="Provar"`, `data-auto="off"` (sem botão automático) e `data-marca="off"` (sem "Provador por TALYO AI" no rodapé).
+**Na Nuvemshop**, só a tag `<script>` basta: o botão "Provar em mim" aparece sozinho abaixo do "Comprar" nas páginas de produto de roupa (lê o nome e a foto da própria página; tênis, acessórios e infantil ficam de fora). A janela copia a cor do botão "Comprar", a fonte e o arredondamento da loja. Opções na tag: `data-loja="Nome"` (nome mostrado na janela; o padrão é o do cadastro), `data-cor="#ff6a00"`, `data-estilo="cheio"`, `data-texto="Provar"`, `data-auto="off"` (sem botão automático) e `data-marca="off"` (sem "Provador por TALYO AI" no rodapé).
 
-Qualquer elemento com `data-provador-roupa="<id do catálogo>"` abre o modal com a peça escolhida. Por JavaScript: `window.Provador.abrir('camiseta-lisa')`. No servidor, ponha o domínio da loja em `ORIGENS_PERMITIDAS`.
+Qualquer elemento com `data-provador-roupa="<id do catálogo>"` abre o modal com a peça escolhida. Por JavaScript: `window.Provador.abrir('camiseta-lisa')`. Com `data-loja-id`, o servidor confere o domínio pelo cadastro da loja; `ORIGENS_PERMITIDAS` pode ficar `*`.
 
 ## Catálogo
 
@@ -113,7 +143,7 @@ Registre em `motores/index.js` e use `MOTOR=meu-motor`. Para erros, lance `ErroM
 
 ```bash
 cd mvp/server
-npm test                          # 17 testes da API com motores falsos (rápido, sem IA)
+npm test                          # 21 testes da API com motores falsos (rápido, sem IA)
 node test/preparar-fotos.mjs      # baixa as fotos de teste para test/fotos/ (fora do git)
 node test/motores.mjs             # testes com os motores reais (gasta cota)
                                   #   --motores fashn,flux  --tentativas 3  --so 1,2,4
@@ -122,6 +152,7 @@ node test/comparar-modelos.mjs    # mesma peça e fotos em vários modelos do fa
 cd ../web
 npm run build && npm run e2e      # 17 testes no navegador (Chrome), com o motor de teste
 node test/loja-real.mjs <url>     # põe o widget numa página real de produto da Nuvemshop (não envia prova)
+                                  #   LOJA=futwear para testar com o código da loja
 ```
 
 Os resultados (imagens, comparações e `motores.json`) ficam em `server/test/resultados/`.

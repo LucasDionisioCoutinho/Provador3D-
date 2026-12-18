@@ -5,6 +5,9 @@ import assert from 'node:assert/strict';
 import sharp from 'sharp';
 import { criarApp } from '../src/app.js';
 import { ErroMotor } from '../motores/erros.js';
+import { abrirBanco } from '../src/lojas.js';
+
+process.env.BANCO = ':memory:'; // testes nunca tocam o banco de verdade
 
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 const servidores = [];
@@ -273,4 +276,97 @@ test('com o FASHN como motor principal, as peças largas usam o FLUX (como no se
   assert.equal(saude.motor, MOTORES.fashn.nome);
   assert.equal(saude.motorLargas, MOTORES.flux.nome);
   assert.match(saude.provedor, /FASHN.*FLUX/, 'o aviso de privacidade cita os dois serviços');
+});
+
+// ---------- Várias lojas ----------
+
+async function subirComLojas(lojas, motor = motorOk) {
+  const app = criarApp({ motor: { nome: 'falso', provedor: 'teste', ...motor }, lojas, exigirLoja: true });
+  const s = app.listen(0); servidores.push(s); await new Promise((r) => s.once('listening', r));
+  return `http://127.0.0.1:${s.address().port}`;
+}
+async function provarNaLoja(base, { loja, origem, id }) {
+  const form = new FormData();
+  form.append('roupa', 'camiseta-lisa');
+  form.append('foto', new Blob([await fotoBoa()], { type: 'image/jpeg' }), 'f.jpg');
+  const headers = { 'X-Visitante': id || `l${++visitante}` };
+  if (loja) headers['X-Loja'] = loja;
+  if (origem) headers.Origin = origem;
+  const r = await fetch(`${base}/api/provar`, { method: 'POST', body: form, headers });
+  return { status: r.status, corpo: (r.headers.get('content-type') || '').includes('json') ? await r.json() : null };
+}
+
+test('lojas: só aceita loja cadastrada e ativa, vinda do próprio domínio (e subdomínios)', async () => {
+  const lojas = abrirBanco(':memory:');
+  lojas.criar({ id: 'futwear', nome: 'Futwear', dominios: 'https://lojafutwear.com.br/', plano: 'essencial' });
+  const base = await subirComLojas(lojas);
+  assert.equal((await provarNaLoja(base, { loja: 'futwear', origem: 'https://lojafutwear.com.br' })).status, 200);
+  assert.equal((await provarNaLoja(base, { loja: 'futwear', origem: 'https://www.lojafutwear.com.br' })).status, 200, 'www. vale');
+  for (const [loja, origem, porque] of [
+    [undefined, 'https://lojafutwear.com.br', 'sem código da loja'],
+    ['futwear', 'https://outrosite.com.br', 'outro site usando o código'],
+    ['futwear', 'https://lojafutwear.com.br.golpe.io', 'domínio parecido'],
+    ['futwear', undefined, 'sem Origin (fora do navegador)'],
+    ['nao-existe', 'https://lojafutwear.com.br', 'loja inexistente'],
+  ]) {
+    const r = await provarNaLoja(base, { loja, origem });
+    assert.equal(r.status, 403, porque);
+    assert.equal(r.corpo.erro, 'loja', porque);
+  }
+  lojas.atualizar('futwear', { ativa: false });
+  assert.equal((await provarNaLoja(base, { loja: 'futwear', origem: 'https://lojafutwear.com.br' })).status, 403, 'desativada');
+});
+
+test('lojas: limite do plano no mês; com "extra" continua e cobra a prova a mais', async () => {
+  const lojas = abrirBanco(':memory:');
+  lojas.criar({ id: 'loja-a', nome: 'Loja A', dominios: 'loja-a.com.br', plano: 'essencial' });
+  const agora = new Date();
+  for (let i = 0; i < 149; i++) lojas.registrar('loja-a', 'provou', 'Camiseta', agora); // plano Essencial = 150
+  const base = await subirComLojas(lojas);
+  const origem = 'https://loja-a.com.br';
+
+  let saude = await (await fetch(`${base}/api/loja?loja=loja-a`, { headers: { Origin: origem } })).json();
+  assert.deepEqual(saude, { nome: 'Loja A', disponivel: true });
+  assert.equal((await provarNaLoja(base, { loja: 'loja-a', origem })).status, 200, 'a 150ª prova passa');
+  const cheia = await provarNaLoja(base, { loja: 'loja-a', origem });
+  assert.equal(cheia.status, 429);
+  assert.equal(cheia.corpo.erro, 'cota_loja');
+  saude = await (await fetch(`${base}/api/loja?loja=loja-a`, { headers: { Origin: origem } })).json();
+  assert.equal(saude.disponivel, false, 'o widget não mostra o botão');
+
+  lojas.atualizar('loja-a', { extra: true });
+  assert.equal((await provarNaLoja(base, { loja: 'loja-a', origem })).status, 200, 'com extra, segue');
+  const rel = lojas.relatorio(lojas.buscar('loja-a'));
+  assert.equal(rel.provou, 151);
+  assert.deepEqual(rel.cobranca, { plano: 199.9, extras: 1, valorExtras: 1.5, total: 201.4 });
+});
+
+test('lojas: falha do motor não conta no plano; eventos do widget entram no relatório', async () => {
+  const lojas = abrirBanco(':memory:');
+  lojas.criar({ id: 'loja-b', nome: 'Loja B', dominios: 'loja-b.com.br', plano: 'profissional' });
+  const origem = 'https://loja-b.com.br';
+  const base = await subirComLojas(lojas, { provar: async () => { throw new ErroMotor('lotado', 'cheio'); } });
+  assert.equal((await provarNaLoja(base, { loja: 'loja-b', origem })).status, 503);
+
+  const evento = (corpo, o = origem) => fetch(`${base}/api/evento`, { method: 'POST', body: JSON.stringify(corpo), headers: { 'Content-Type': 'text/plain', Origin: o } });
+  for (const tipo of ['botao', 'botao', 'botao', 'botao', 'abriu', 'comprou_apos_prova']) assert.equal((await evento({ loja: 'loja-b', tipo })).status, 204);
+  assert.equal((await evento({ loja: 'loja-b', tipo: 'provou' })).status, 400, 'o navegador não pode inventar provas');
+  assert.equal((await evento({ loja: 'loja-b', tipo: 'botao' }, 'https://outro.com')).status, 403, 'outro site não mexe nos números');
+
+  const rel = lojas.relatorio(lojas.buscar('loja-b'));
+  assert.equal(rel.provou, 0, 'falha não gasta prova do plano');
+  assert.equal(rel.falhou, 1);
+  assert.equal(rel.botao, 4);
+  assert.equal(rel.abriu, 1);
+  assert.equal(rel.taxaAbertura, 25);
+  assert.equal(rel.comprou_apos_prova, 1);
+});
+
+test('lojas: cadastro recusa código, plano e domínio inválidos', () => {
+  const lojas = abrirBanco(':memory:');
+  assert.throws(() => lojas.criar({ id: 'Loja Com Espaço', dominios: 'a.com.br', plano: 'essencial' }), /código inválido/);
+  assert.throws(() => lojas.criar({ id: 'loja', dominios: 'a.com.br', plano: 'gratis' }), /plano inválido/);
+  assert.throws(() => lojas.criar({ id: 'loja', dominios: 'não é domínio', plano: 'essencial' }), /domínio/);
+  const l = lojas.criar({ id: 'loja', dominios: 'https://WWW.Loja.com.br/produtos, loja.com.br', plano: 'avancado' });
+  assert.deepEqual(l.dominios, ['www.loja.com.br', 'loja.com.br']);
 });

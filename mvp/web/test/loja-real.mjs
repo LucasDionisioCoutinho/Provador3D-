@@ -32,15 +32,16 @@ try {
     pagina.on('console', (m) => m.type() === 'error' && erros.push(m.text()));
     pagina.on('requestfailed', (r) => r.url().startsWith(API) && erros.push(`falhou: ${r.url()} ${r.failure()?.errorText}`));
     await pagina.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
-    await pagina.evaluate((api, cor, estilo) => {
+    await pagina.evaluate((api, cor, estilo, loja) => {
       const s = document.createElement('script');
       s.src = `${api}/widget/provador-widget.js`;
       s.dataset.api = api;
       if (cor) s.dataset.cor = cor;
       if (estilo) s.dataset.estilo = estilo;
+      if (loja) s.dataset.lojaId = loja;
       s.dataset.loja = document.title.split('|').pop().trim() || 'a loja';
       document.body.appendChild(s);
-    }, API, process.env.COR || '', process.env.ESTILO || ''); // ex.: COR=#ff6a00 ESTILO=cheio
+    }, API, process.env.COR || '', process.env.ESTILO || '', process.env.LOJA || ''); // ex.: COR=#ff6a00 ESTILO=cheio LOJA=futwear
     const botao = await pagina.waitForSelector('.pv-gatilho', { timeout: 8000 }).catch(() => null);
     const nome = await pagina.evaluate(() => window.LS?.product?.name);
     if (!botao) {

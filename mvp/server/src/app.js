@@ -13,6 +13,7 @@ import { criarFila, FilaCheia } from './fila.js';
 import { baixarRoupa, urlPermitida, tipoValido, ErroRoupa } from './roupaExterna.js';
 import { pecaLarga } from './pecaLarga.js';
 import { fundoMudou } from './conferirFundo.js';
+import { abrirBanco, origemDaLoja } from './lojas.js';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLICO = path.join(RAIZ, 'public');
@@ -49,6 +50,26 @@ export function criarApp(opcoes = {}) {
   });
   const origens = (process.env.ORIGENS_PERMITIDAS || '*').split(',').map((s) => s.trim());
   const cacheRoupas = new Map();
+  // Lojas clientes (lojas.js). Com EXIGIR_LOJA=1 (produção), toda chamada precisa do código de
+  // uma loja ativa, vinda do domínio dela. Sem isso (desenvolvimento), a demonstração funciona solta.
+  const lojas = opcoes.lojas || abrirBanco(opcoes.banco);
+  const exigirLoja = opcoes.exigirLoja ?? process.env.EXIGIR_LOJA === '1';
+
+  /**
+   * Descobre a loja do pedido (cabeçalho X-Loja, ?loja= ou campo "loja") e confere se o pedido
+   * veio do site dela. Devolve { loja } (null no modo demonstração) ou { erro: [status, corpo] }.
+   */
+  function lojaDoPedido(req, idCorpo) {
+    const id = String(req.get('X-Loja') || req.query.loja || idCorpo || '').slice(0, 40);
+    const recusa = { erro: [403, { erro: 'loja', mensagem: 'O provador não está disponível neste site.' }] };
+    if (!id) return exigirLoja ? recusa : { loja: null };
+    const loja = lojas.buscar(id);
+    if (!loja || !loja.ativa) return recusa;
+    // O código da loja é público (está no HTML dela): o que impede outro site de usar a cota
+    // é a origem. Navegadores não deixam a página forjar o cabeçalho Origin.
+    if (!origemDaLoja(loja, req.get('Origin'))) return recusa;
+    return { loja };
+  }
 
   const app = express();
   app.disable('x-powered-by');
@@ -60,7 +81,7 @@ export function criarApp(opcoes = {}) {
     if (origem && (origens.includes('*') || origens.includes(origem))) {
       res.set('Access-Control-Allow-Origin', origens.includes('*') ? '*' : origem);
       res.set('Vary', 'Origin');
-      res.set('Access-Control-Allow-Headers', 'Content-Type, X-Visitante');
+      res.set('Access-Control-Allow-Headers', 'Content-Type, X-Visitante, X-Loja');
       res.set('Access-Control-Expose-Headers', 'X-Provas-Restantes, X-Motor, X-Tempo-Ms');
       // Chrome: um site público (a loja) chamando um servidor local/da rede pede esta permissão.
       if (req.get('Access-Control-Request-Private-Network')) res.set('Access-Control-Allow-Private-Network', 'true');
@@ -71,11 +92,33 @@ export function criarApp(opcoes = {}) {
 
   app.get('/api/catalogo', (req, res) => res.json(catalogo.map(({ id, nome, imagem, tipo, preco }) => ({ id, nome, imagem, tipo, preco }))));
   app.get('/api/saude', (req, res) => res.json({ ok: true, motor: motor.nome, motorLargas: motorLargas.nome, provedor: motorLargas === motor ? motor.provedor : `${motor.provedor} e ${motorLargas.provedor}`, fila: fila.tamanho, rodando: fila.ocupados }));
-  app.get('/api/limite', (req, res) => res.json({ restantes: limite.restantes(limite.chaves(req)), porDia: limite.LIMITES.POR_VISITANTE }));
+  app.get('/api/limite', (req, res) => {
+    const { loja } = lojaDoPedido(req);
+    res.json({ restantes: limite.restantes(limite.chaves(req, loja?.id)), porDia: limite.LIMITES.POR_VISITANTE });
+  });
+
+  // O widget pergunta se mostra o botão: loja ativa, no site certo e com provas no mês.
+  app.get('/api/loja', (req, res) => {
+    const r = lojaDoPedido(req);
+    if (r.erro || !r.loja) return res.json({ disponivel: !r.erro && !exigirLoja });
+    res.json({ nome: r.loja.nome, disponivel: lojas.uso(r.loja).disponivel });
+  });
+
+  // Números para o relatório da loja (contadores por dia, sem dados da cliente). O widget manda
+  // com navigator.sendBeacon (texto JSON). "provou" e "falhou" o próprio servidor registra.
+  app.post('/api/evento', express.text({ limit: '2kb', type: '*/*' }), (req, res) => {
+    let corpo = {};
+    try { corpo = JSON.parse(req.body || '{}'); } catch { return res.sendStatus(400); }
+    if (!['botao', 'abriu', 'comprou_apos_prova'].includes(corpo.tipo)) return res.sendStatus(400);
+    const { loja, erro } = lojaDoPedido(req, corpo.loja);
+    if (erro) return res.sendStatus(erro[0]);
+    if (loja) lojas.registrar(loja.id, corpo.tipo, String(corpo.peca || ''));
+    res.sendStatus(204);
+  });
   app.use('/roupas', express.static(path.join(PUBLICO, 'roupas'), { maxAge: '1h' }));
 
   // A foto fica só na memória (memoryStorage): nunca vai para o disco.
-  const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: LIMITE_BYTES, files: 1, fields: 5 } });
+  const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: LIMITE_BYTES, files: 1, fields: 6 } });
   const receberFoto = (req, res, next) => upload.single('foto')(req, res, (err) => {
     if (!err) return next();
     if (err.code === 'LIMIT_FILE_SIZE') return res.status(413).json({ erro: 'grande_demais', mensagem: 'A foto passa de 5 MB. Envie uma foto menor.' });
@@ -94,8 +137,8 @@ export function criarApp(opcoes = {}) {
   app.post('/api/provar', receberFoto, async (req, res) => {
     const inicio = Date.now();
     const id = crypto.randomUUID().slice(0, 8);
-    const k = limite.chaves(req);
-    let foto = null, pronta = null, reservou = false;
+    let k = limite.chaves(req);
+    let foto = null, pronta = null, reservou = false, loja = null, nomePeca = '';
     const responder = (status, corpo) => {
       res.set('X-Provas-Restantes', String(limite.restantes(k)));
       log(`[${id}] POST /api/provar ${status} ${Date.now() - inicio}ms${corpo?.erro ? ' erro=' + corpo.erro : ''}`);
@@ -109,6 +152,16 @@ export function criarApp(opcoes = {}) {
         ? (urlPermitida(req.body.roupaUrl) && tipoValido(req.body.tipo) ? { id: 'loja', tipo: req.body.tipo, fotoPeca: 'auto', nome: String(req.body.nome || '').slice(0, 200) } : null)
         : catalogo.find((r) => r.id === req.body?.roupa);
       if (!item) return responder(400, { erro: 'roupa', mensagem: externa ? 'Esta peça não pode ser provada aqui.' : 'Escolha uma peça do catálogo.' });
+      nomePeca = item.nome || item.id;
+
+      const r = lojaDoPedido(req, req.body?.loja);
+      if (r.erro) return responder(...r.erro);
+      loja = r.loja;
+      if (loja) {
+        k = limite.chaves(req, loja.id);
+        if (!lojas.uso(loja).disponivel)
+          return responder(429, { erro: 'cota_loja', mensagem: 'O provador desta loja está indisponível no momento. Tente de novo mais tarde.' });
+      }
 
       foto = await validarFoto(req.file?.buffer);
       let roupa = externa ? await baixarRoupa(req.body.roupaUrl) : await imagemDaRoupa(item);
@@ -144,6 +197,7 @@ export function criarApp(opcoes = {}) {
       }
 
       pronta = await sharp(pronta).jpeg({ quality: 90 }).toBuffer();
+      if (loja) lojas.registrar(loja.id, 'provou', nomePeca);
       res.set({ 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store', 'X-Motor': usado.nome, 'X-Tempo-Ms': String(Date.now() - inicio), 'X-Provas-Restantes': String(limite.restantes(k)) });
       log(`[${id}] POST /api/provar 200 ${Date.now() - inicio}ms motor=${usado.nome}${recorte ? ' recorte=' + recorte.topo + ',' + recorte.base : ''}`);
       const enviada = pronta;
@@ -153,6 +207,7 @@ export function criarApp(opcoes = {}) {
       if (e instanceof ErroFoto) return responder(e.status, { erro: e.codigo, mensagem: e.message });
       if (e instanceof ErroRoupa) return responder(e.status, { erro: 'roupa', mensagem: e.message });
       if (reservou) limite.devolver(k); // falha do motor não gasta prova da cliente
+      if (loja && reservou) lojas.registrar(loja.id, 'falhou', nomePeca);
       if (e instanceof FilaCheia)
         return responder(503, { erro: 'lotado', mensagem: 'O provador está lotado agora. Tente de novo em alguns minutos.' });
       if (e?.message === 'timeout')

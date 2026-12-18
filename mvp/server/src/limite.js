@@ -17,10 +17,11 @@ function hoje() {
 }
 const hash = (s) => crypto.createHash('sha256').update(sal + s).digest('hex').slice(0, 16);
 
-export function chaves(req) {
+/** Chaves do limite. Com várias lojas, cada loja tem sua própria contagem por cliente. */
+export function chaves(req, loja = '') {
   hoje();
   const visitante = String(req.get('X-Visitante') || '').slice(0, 64);
-  return { v: 'v:' + hash(visitante || req.ip), ip: 'i:' + hash(req.ip) };
+  return { v: 'v:' + hash(loja + '|' + (visitante || req.ip)), ip: 'i:' + hash(loja + '|' + req.ip) };
 }
 
 export function restantes(k) {

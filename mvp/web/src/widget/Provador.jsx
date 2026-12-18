@@ -8,8 +8,9 @@ import { buscarCatalogo, buscarLimite, provar } from './api.js';
  *   pecaExterna?: { nome: string, imagem: string, url: string, tipo: 'upper'|'lower'|'overall' } }} props
  *   pecaExterna: a peça lida da página de produto da loja (sem catálogo no servidor).
  *   marca: mostra a assinatura discreta "Provador por TALYO AI" no rodapé.
+ *   onProvou: chamada quando uma prova fica pronta (o embed usa para o relatório da loja).
  */
-export function Provador({ aberto, onFechar, api = '', roupaInicial, pecaExterna, loja = 'esta loja', marca = true }) {
+export function Provador({ aberto, onFechar, api = '', roupaInicial, pecaExterna, loja = 'esta loja', marca = true, onProvou }) {
   const dialogo = useRef(null);
   const [catalogo, setCatalogo] = useState([]);
   const [roupa, setRoupa] = useState(roupaInicial || null);
@@ -90,6 +91,7 @@ export function Provador({ aberto, onFechar, api = '', roupaInicial, pecaExterna
       setResultado(URL.createObjectURL(r.blob));
       if (r.restantes != null) setRestantes(r.restantes);
       setFase('pronto');
+      onProvou?.(pecaAtual);
     } catch (err) {
       if (err.name === 'AbortError') return;
       if (err.restantes != null) setRestantes(err.restantes);

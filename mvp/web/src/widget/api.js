@@ -11,6 +11,31 @@ function visitante() {
   }
 }
 
+// Código da loja cliente (data-loja-id na tag do site). Vai em toda chamada: o servidor confere
+// se a loja está ativa, se o pedido veio do site dela e se ainda há provas no plano do mês.
+let lojaId = '';
+export function usarLoja(id) { lojaId = String(id || ''); }
+const cabecalhos = () => ({ 'X-Visitante': visitante(), ...(lojaId ? { 'X-Loja': lojaId } : {}) });
+
+/** A loja pode mostrar o botão? (ativa, no site certo, com provas no mês). Sem código: null. */
+export async function buscarLoja(base = '') {
+  // Pergunta sempre: sem código, o servidor diz se aceita sites sem cadastro (EXIGIR_LOJA).
+  try {
+    const r = await fetch(`${base}/api/loja${lojaId ? `?loja=${encodeURIComponent(lojaId)}` : ''}`);
+    return r.ok ? await r.json() : { disponivel: false };
+  } catch {
+    return { disponivel: false };
+  }
+}
+
+/** Contador para o relatório da loja (botão visto, provador aberto, compra depois da prova). */
+export function registrarEvento(base, tipo, peca = '') {
+  if (!lojaId || !navigator.sendBeacon) return;
+  try {
+    navigator.sendBeacon(`${base}/api/evento`, new Blob([JSON.stringify({ loja: lojaId, tipo, peca })], { type: 'text/plain' }));
+  } catch { /* número a menos no relatório não atrapalha a cliente */ }
+}
+
 export async function buscarCatalogo(base = '') {
   const r = await fetch(`${base}/api/catalogo`);
   if (!r.ok) throw new Error('Não conseguimos carregar o catálogo.');
@@ -18,7 +43,7 @@ export async function buscarCatalogo(base = '') {
 }
 
 export async function buscarLimite(base = '') {
-  const r = await fetch(`${base}/api/limite`, { headers: { 'X-Visitante': visitante() } });
+  const r = await fetch(`${base}/api/limite`, { headers: cabecalhos() });
   return r.ok ? r.json() : null;
 }
 
@@ -36,7 +61,7 @@ export async function provar({ base = '', foto, roupa, peca, recorte, signal }) 
   form.append('foto', foto);
   let r;
   try {
-    r = await fetch(`${base}/api/provar`, { method: 'POST', body: form, headers: { 'X-Visitante': visitante() }, signal });
+    r = await fetch(`${base}/api/provar`, { method: 'POST', body: form, headers: cabecalhos(), signal });
   } catch (e) {
     if (e.name === 'AbortError') throw e;
     throw new Error('Sem conexão com o provador. Confira sua internet e tente de novo.');
