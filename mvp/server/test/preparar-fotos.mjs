@@ -1,6 +1,7 @@
 // Baixa as fotos de teste e gera as variações "ruins". Elas ficam em test/fotos/
 // (fora do git: são fotos de pessoas e não devem ir para o repositório).
-//   - modelos: exemplos do próprio CatVTON (imagens geradas por IA, licença CC BY-NC-SA)
+//   - modelos: exemplos do projeto CatVTON no Hugging Face (imagens geradas por IA, licença CC BY-NC-SA;
+//     só para teste local, ficam fora do git)
 //   - de lado: foto de rua do Wikimedia Commons (CC BY-SA 2.0)
 import fs from 'node:fs';
 import sharp from 'sharp';

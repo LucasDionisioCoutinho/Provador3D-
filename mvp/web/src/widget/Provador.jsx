@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { checarFoto, FotoRuim } from './checarFoto.js';
+import { checarFoto, FotoRuim, recortePeca } from './checarFoto.js';
 import { buscarCatalogo, buscarLimite, provar } from './api.js';
 
 /**
@@ -7,8 +7,9 @@ import { buscarCatalogo, buscarLimite, provar } from './api.js';
  * @param {{ aberto: boolean, onFechar: () => void, api?: string, roupaInicial?: string, loja?: string,
  *   pecaExterna?: { nome: string, imagem: string, url: string, tipo: 'upper'|'lower'|'overall' } }} props
  *   pecaExterna: a peça lida da página de produto da loja (sem catálogo no servidor).
+ *   marca: mostra a assinatura discreta "Provador por TALYO AI" no rodapé.
  */
-export function Provador({ aberto, onFechar, api = '', roupaInicial, pecaExterna, loja = 'esta loja' }) {
+export function Provador({ aberto, onFechar, api = '', roupaInicial, pecaExterna, loja = 'esta loja', marca = true }) {
   const dialogo = useRef(null);
   const [catalogo, setCatalogo] = useState([]);
   const [roupa, setRoupa] = useState(roupaInicial || null);
@@ -82,7 +83,9 @@ export function Provador({ aberto, onFechar, api = '', roupaInicial, pecaExterna
     setErro(''); setFase('provando');
     pedido.current = new AbortController();
     try {
-      const r = await provar({ base: api, foto: foto.arquivo, roupa, peca: pecaExterna, signal: pedido.current.signal });
+      const pecaAtual = pecaExterna || catalogo.find((p) => p.id === roupa);
+      const recorte = pecaAtual ? await recortePeca(pecaAtual.url || pecaAtual.imagem) : null;
+      const r = await provar({ base: api, foto: foto.arquivo, roupa, peca: pecaExterna, recorte, signal: pedido.current.signal });
       if (resultado) URL.revokeObjectURL(resultado);
       setResultado(URL.createObjectURL(r.blob));
       if (r.restantes != null) setRestantes(r.restantes);
@@ -193,6 +196,7 @@ export function Provador({ aberto, onFechar, api = '', roupaInicial, pecaExterna
           </details>
         </section>
       )}
+      {marca && <p className="pv-marca">Provador por <b>TALYO AI</b></p>}
     </dialog>
   );
 }

@@ -96,6 +96,7 @@ try {
 
   // Prova completa com o motor de teste
   await escolher('mulher.png');
+  const pedidoProva = pagina.waitForRequest((r) => r.url().endsWith('/api/provar') && r.method() === 'POST', { timeout: 15000 });
   await pagina.click('.pv-acoes .pv-btn');
   await pagina.waitForSelector('.pv-carregando', { timeout: 5000 });
   await pagina.screenshot({ path: path.join(SAIDA, 'front-carregando.png') });
@@ -106,6 +107,14 @@ try {
     baixar: document.querySelector('a[download]')?.getAttribute('download'),
     cota: document.querySelector('.pv-cota')?.textContent,
   }));
+  // A foto da peça é de modelo: o widget manda onde cortar (sem o rosto dela) para peças largas.
+  {
+    const req = await pedidoProva;
+    const corpo = (req.postData?.() ?? (await req.fetchPostData?.())) || '';
+    const recorte = /name="recorte"\r\n\r\n([^\r]+)/.exec(corpo)?.[1];
+    const [topo] = (recorte || '').split(',').map(Number);
+    registrar('recorte da peça enviado', topo > 0.15 && topo < 0.4, recorte || '(não enviado)');
+  }
   registrar('foto da loja + resultado + Baixar', /^\/roupas\//.test(tela.produto || '') && tela.imagens.length === 2 && tela.imagens.every(Boolean) && /\.jpg$/.test(tela.baixar || ''), JSON.stringify(tela));
   await pagina.screenshot({ path: path.join(SAIDA, 'front-resultado.png') });
 

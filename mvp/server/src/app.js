@@ -5,12 +5,14 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { escolherMotor } from '../motores/index.js';
+import { escolherMotor, escolherMotorLargas } from '../motores/index.js';
 import { ErroMotor } from '../motores/erros.js';
 import { validarFoto, ErroFoto, LIMITE_BYTES } from './validacao.js';
 import * as limite from './limite.js';
 import { criarFila, FilaCheia } from './fila.js';
 import { baixarRoupa, urlPermitida, tipoValido, ErroRoupa } from './roupaExterna.js';
+import { pecaLarga } from './pecaLarga.js';
+import { fundoMudou } from './conferirFundo.js';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLICO = path.join(RAIZ, 'public');
@@ -19,9 +21,27 @@ const catalogo = JSON.parse(fs.readFileSync(path.join(RAIZ, 'catalogo.json'), 'u
 // Log sem imagem e sem IP: só rota, status, tempo e tipo de erro.
 const log = (...a) => console.log(new Date().toISOString(), ...a);
 
-/** Cria o app. `opcoes.motor` permite trocar o motor em testes. */
+/**
+ * Recorte da foto da peça mandado pelo widget: "topo,base" em frações da altura (ex.: "0.21,0.93"),
+ * para tirar o rosto e os pés da modelo da loja. Valores fora do razoável são ignorados.
+ */
+function lerRecorte(texto) {
+  const [topo, base] = String(texto || '').split(',').map(Number);
+  if (![topo, base].every(Number.isFinite)) return null;
+  if (topo < 0 || topo > 0.45 || base < 0.55 || base > 1 || base - topo < 0.4) return null;
+  return { topo, base };
+}
+async function recortar(jpeg, { topo, base }) {
+  const { width, height } = await sharp(jpeg).metadata();
+  const top = Math.round(height * topo);
+  return sharp(jpeg).extract({ left: 0, top, width, height: Math.round(height * base) - top }).jpeg({ quality: 92 }).toBuffer();
+}
+
+/** Cria o app. `opcoes.motor` e `opcoes.motorLargas` permitem trocar os motores em testes. */
 export function criarApp(opcoes = {}) {
   const motor = opcoes.motor || escolherMotor(opcoes.nomeMotor);
+  // Peças largas (pantalona, vestido, saia, macacão) vão para outro motor: veja pecaLarga.js.
+  const motorLargas = opcoes.motorLargas || escolherMotorLargas(motor);
   const TIMEOUT_MS = Number(opcoes.timeoutMs ?? process.env.TIMEOUT_MS ?? 60000);
   const fila = criarFila({
     concorrencia: Number(opcoes.concorrencia ?? process.env.FILA_CONCORRENCIA ?? 1),
@@ -50,7 +70,7 @@ export function criarApp(opcoes = {}) {
   });
 
   app.get('/api/catalogo', (req, res) => res.json(catalogo.map(({ id, nome, imagem, tipo, preco }) => ({ id, nome, imagem, tipo, preco }))));
-  app.get('/api/saude', (req, res) => res.json({ ok: true, motor: motor.nome, provedor: motor.provedor, fila: fila.tamanho, rodando: fila.ocupados }));
+  app.get('/api/saude', (req, res) => res.json({ ok: true, motor: motor.nome, motorLargas: motorLargas.nome, provedor: motorLargas === motor ? motor.provedor : `${motor.provedor} e ${motorLargas.provedor}`, fila: fila.tamanho, rodando: fila.ocupados }));
   app.get('/api/limite', (req, res) => res.json({ restantes: limite.restantes(limite.chaves(req)), porDia: limite.LIMITES.POR_VISITANTE }));
   app.use('/roupas', express.static(path.join(PUBLICO, 'roupas'), { maxAge: '1h' }));
 
@@ -86,12 +106,18 @@ export function criarApp(opcoes = {}) {
       // A peça vem do catálogo (id) ou direto da página da loja (URL da foto + tipo).
       const externa = !!req.body?.roupaUrl;
       const item = externa
-        ? (urlPermitida(req.body.roupaUrl) && tipoValido(req.body.tipo) ? { id: 'loja', tipo: req.body.tipo, fotoPeca: 'auto' } : null)
+        ? (urlPermitida(req.body.roupaUrl) && tipoValido(req.body.tipo) ? { id: 'loja', tipo: req.body.tipo, fotoPeca: 'auto', nome: String(req.body.nome || '').slice(0, 200) } : null)
         : catalogo.find((r) => r.id === req.body?.roupa);
       if (!item) return responder(400, { erro: 'roupa', mensagem: externa ? 'Esta peça não pode ser provada aqui.' : 'Escolha uma peça do catálogo.' });
 
       foto = await validarFoto(req.file?.buffer);
-      const roupa = externa ? await baixarRoupa(req.body.roupaUrl) : await imagemDaRoupa(item);
+      let roupa = externa ? await baixarRoupa(req.body.roupaUrl) : await imagemDaRoupa(item);
+      // Peça larga: motor próprio, e a foto da peça vai só com a roupa (sem rosto e pés da modelo),
+      // porque esse motor às vezes copia o calçado ou o rosto dela para a cliente.
+      const larga = pecaLarga(item.nome, item.tipo);
+      const usado = larga ? motorLargas : motor;
+      const recorte = larga && lerRecorte(req.body.recorte);
+      if (recorte) roupa = await recortar(roupa, recorte);
 
       if (!limite.reservar(k))
         return responder(429, { erro: 'limite', mensagem: `Você já fez ${limite.LIMITES.POR_VISITANTE} provas hoje. Volte amanhã para provar mais!` });
@@ -100,14 +126,26 @@ export function criarApp(opcoes = {}) {
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(new Error('timeout')), TIMEOUT_MS);
       try {
-        pronta = await fila.entrar(() => motor.provar(foto, roupa, { tipo: item.tipo, fotoPeca: item.fotoPeca, signal: ctrl.signal }), ctrl.signal);
+        const pedido = { tipo: item.tipo, fotoPeca: item.fotoPeca, nome: item.nome, signal: ctrl.signal };
+        pronta = await fila.entrar(async () => {
+          let img = await usado.provar(foto, roupa, { ...pedido, seed: 42 });
+          // Alguns motores às vezes trocam o cenário da cliente pelo da foto da loja: confere e
+          // tenta uma vez com outra semente. Se repetir, a cliente não vê a imagem errada.
+          if (usado.confereFundo && await fundoMudou(foto, img)) {
+            log(`[${id}] cenário trocado pela IA; tentando de novo`);
+            img = await usado.provar(foto, roupa, { ...pedido, seed: 7 });
+            if (await fundoMudou(foto, img))
+              throw new ErroMotor('falha', 'Não conseguimos uma imagem boa com esta foto. Tente outra foto, de frente e com o corpo inteiro aparecendo.', 'cenário trocado nas 2 tentativas');
+          }
+          return img;
+        }, ctrl.signal);
       } finally {
         clearTimeout(timer);
       }
 
       pronta = await sharp(pronta).jpeg({ quality: 90 }).toBuffer();
-      res.set({ 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store', 'X-Motor': motor.nome, 'X-Tempo-Ms': String(Date.now() - inicio), 'X-Provas-Restantes': String(limite.restantes(k)) });
-      log(`[${id}] POST /api/provar 200 ${Date.now() - inicio}ms motor=${motor.nome}`);
+      res.set({ 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store', 'X-Motor': usado.nome, 'X-Tempo-Ms': String(Date.now() - inicio), 'X-Provas-Restantes': String(limite.restantes(k)) });
+      log(`[${id}] POST /api/provar 200 ${Date.now() - inicio}ms motor=${usado.nome}${recorte ? ' recorte=' + recorte.topo + ',' + recorte.base : ''}`);
       const enviada = pronta;
       res.on('finish', () => enviada.fill(0));
       return res.send(enviada);

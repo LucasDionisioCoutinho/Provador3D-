@@ -20,8 +20,8 @@ const SAIDA = path.join(AQUI, 'resultados');
 fs.mkdirSync(SAIDA, { recursive: true });
 
 const arg = (nome, padrao) => { const i = process.argv.indexOf(`--${nome}`); return i > 0 ? process.argv[i + 1] : padrao; };
-const configurado = { catvton: true, gemini: !!process.env.GEMINI_API_KEY, fashn: !!process.env.FAL_KEY };
-const motores = arg('motores', 'fashn,catvton,gemini').split(',').filter((m) => MOTORES[m]);
+const configurado = { fashn: !!process.env.FAL_KEY, flux: !!process.env.FAL_KEY };
+const motores = arg('motores', 'fashn').split(',').filter((m) => MOTORES[m]);
 const TENTATIVAS = Number(arg('tentativas', 10));
 const SO = arg('so', '1,2,3,4').split(',');
 
@@ -74,7 +74,7 @@ const fmt = (r) => (r.ok ? `ok em ${(r.ms / 1000).toFixed(1)} s` : `${r.status} 
 for (const nome of motores) {
   const rel = (relatorio.motores[nome] = { nome: MOTORES[nome].nome });
   console.log(`\n=== ${MOTORES[nome].nome} ===`);
-  if (!configurado[nome]) { rel.pulado = 'chave do motor não configurada (FAL_KEY ou GEMINI_API_KEY)'; console.log('pulado:', rel.pulado); continue; }
+  if (!configurado[nome]) { rel.pulado = 'FAL_KEY não configurada'; console.log('pulado:', rel.pulado); continue; }
   const srv = await subir(nome);
   try {
     if (SO.includes('1') || SO.includes('2')) {

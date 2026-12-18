@@ -56,10 +56,15 @@ try {
       peca: document.querySelector('.pv-escolhida span')?.textContent,
       foto: document.querySelector('.pv-escolhida img')?.src,
       fotoCarregou: document.querySelector('.pv-escolhida img')?.complete && document.querySelector('.pv-escolhida img')?.naturalWidth > 0,
+      visual: (() => {
+        const st = getComputedStyle(document.documentElement), v = (n) => st.getPropertyValue(n).trim() || '(padrão)';
+        return `cor ${v('--pv-cor-loja')} · texto ${v('--pv-cor-loja-texto')} · fonte ${v('--pv-fonte-loja').split(',')[0]} · títulos ${v('--pv-fonte-titulo-loja').split(',')[0]} · cantos ${v('--pv-raio-loja')}`;
+      })(),
     }));
     await new Promise((r) => setTimeout(r, 800));
     await pagina.screenshot({ path: path.join(SAIDA, `loja-real-${process.env.TELA || 'notebook'}-${i + 1}-provador.png`) });
     console.log(`[${i + 1}] ${nome}: botão OK, provador abriu com "${modal.peca}" (foto ${modal.fotoCarregou ? 'carregou' : 'NÃO carregou'})`);
+    console.log(`   visual copiado da loja: ${modal.visual}`);
     console.log(`   foto da peça: ${modal.foto}`);
     if (erros.length) console.log('   erros:', erros.slice(0, 3).join(' | '));
   }

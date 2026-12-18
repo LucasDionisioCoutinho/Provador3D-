@@ -7,6 +7,8 @@
 //   data-cor="#ff6a00"      cor do botão e dos destaques do provador (padrão: a cor do texto da loja)
 //   data-estilo="cheio"     botão preenchido na cor; o padrão é "contorno"
 //   data-texto="Provar"     texto do botão (padrão: "Provar em mim")
+//   data-marca="off"        esconde a assinatura "Provador por TALYO AI" no rodapé
+// Sem data-cor, a cor é copiada do botão "Comprar" da loja; a fonte já é a do site.
 // Também funciona com botões manuais: <button data-provador-roupa="id-do-catalogo">Provar em mim</button>
 import { createRoot } from 'react-dom/client';
 import { useEffect, useState } from 'react';
@@ -22,17 +24,46 @@ const automatico = script?.dataset.auto !== 'off';
 const textoBotao = script?.dataset.texto || 'Provar em mim';
 const cor = script?.dataset.cor || '';
 const cheio = script?.dataset.estilo === 'cheio';
+const marca = script?.dataset.marca !== 'off';
 
-// Texto preto ou branco sobre a cor da loja, o que tiver mais contraste.
-function textoSobre(hex) {
-  const m = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(hex.trim());
-  if (!m) return '#fff';
-  const [r, g, b] = m.slice(1).map((h) => { const c = parseInt(h, 16) / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.4 ? '#111' : '#fff';
+// Lê "#ff6a00" ou "rgb(255, 106, 0)" / "rgba(...)" e devolve [r, g, b, alfa].
+function lerCor(texto) {
+  const hex = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(texto.trim());
+  if (hex) return [...hex.slice(1).map((h) => parseInt(h, 16)), 1];
+  const rgb = /rgba?\(([^)]+)\)/.exec(texto);
+  if (!rgb) return null;
+  const [r, g, b, a = 1] = rgb[1].split(/[\s,/]+/).filter(Boolean).map(Number);
+  return [r, g, b, a];
 }
-if (cor) {
-  document.documentElement.style.setProperty('--pv-cor-loja', cor);
-  document.documentElement.style.setProperty('--pv-cor-loja-texto', textoSobre(cor));
+function luminancia([r, g, b]) {
+  const l = (v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+  return 0.2126 * l(r) + 0.7152 * l(g) + 0.0722 * l(b);
+}
+// Aplica a cor da loja nos destaques do provador, com texto preto ou branco (o que tiver mais contraste).
+function usarCor(texto) {
+  const c = lerCor(texto);
+  if (!c) return;
+  document.documentElement.style.setProperty('--pv-cor-loja', texto);
+  document.documentElement.style.setProperty('--pv-cor-loja-texto', luminancia(c) > 0.4 ? '#111' : '#fff');
+}
+if (cor) usarCor(cor);
+// A janela usa as fontes da loja: a do texto e a dos títulos (nome do produto).
+document.documentElement.style.setProperty('--pv-fonte-loja', getComputedStyle(document.body).fontFamily);
+function copiarFonteDoTitulo() {
+  const titulo = document.querySelector('h1');
+  if (titulo) document.documentElement.style.setProperty('--pv-fonte-titulo-loja', getComputedStyle(titulo).fontFamily);
+}
+copiarFonteDoTitulo();
+
+// Sem data-cor: copia a cor de fundo do botão "Comprar" (se for uma cor de verdade, não branco/transparente).
+let corCopiada = false;
+function copiarCorDoComprar(comprar) {
+  if (cor || corCopiada || !comprar) return;
+  const fundo = getComputedStyle(comprar).backgroundColor;
+  const c = lerCor(fundo);
+  if (!c || c[3] < 0.5 || luminancia(c) > 0.85) return;
+  corCopiada = true;
+  usarCor(`rgb(${c[0]}, ${c[1]}, ${c[2]})`);
 }
 
 function Widget() {
@@ -49,7 +80,7 @@ function Widget() {
     return () => document.removeEventListener('click', clique);
   }, []);
   const fechar = () => { setRoupa(null); setExterna(null); };
-  return <Provador aberto={!!roupa || !!externa} roupaInicial={roupa} pecaExterna={externa} api={api} loja={loja} onFechar={fechar} />;
+  return <Provador aberto={!!roupa || !!externa} roupaInicial={roupa} pecaExterna={externa} api={api} loja={loja} marca={marca} onFechar={fechar} />;
 }
 
 // Põe o botão abaixo do "Comprar". O tema da loja às vezes redesenha essa parte
@@ -64,7 +95,12 @@ function colocarBotao() {
   botao.textContent = textoBotao;
   // Copia o arredondamento do "Comprar" da loja, para o botão parecer parte do tema.
   const comprar = document.querySelector('[data-store="product-buy-button"]');
-  if (comprar) botao.style.borderRadius = getComputedStyle(comprar).borderRadius;
+  if (comprar) {
+    botao.style.borderRadius = getComputedStyle(comprar).borderRadius;
+    document.documentElement.style.setProperty('--pv-raio-loja', getComputedStyle(comprar).borderRadius);
+  }
+  copiarCorDoComprar(comprar);
+  copiarFonteDoTitulo();
   lugar.insertAdjacentElement('afterend', botao);
 }
 

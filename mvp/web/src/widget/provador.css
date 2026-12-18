@@ -17,12 +17,14 @@
   border-radius: 16px;
   color: var(--pv-cor);
   background: var(--pv-fundo);
-  font: 15px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* Fonte e arredondamento vêm da loja (embed.jsx); estes são os padrões. */
+  font: 15px/1.5 var(--pv-fonte-loja, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
   box-shadow: 0 24px 60px rgb(0 0 0 / 0.25);
 }
 .pv::backdrop { background: rgb(17 24 39 / 0.55); }
 .pv * { box-sizing: border-box; }
 .pv h2, .pv h3, .pv p { margin: 0; }
+.pv h2, .pv h3 { font-family: var(--pv-fonte-titulo-loja, inherit); }
 
 .pv-topo { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--pv-borda); position: sticky; top: 0; background: var(--pv-fundo); z-index: 1; }
 .pv-topo h2 { font-size: 18px; }
@@ -32,6 +34,9 @@
 .pv-corpo { padding: 20px; display: grid; gap: 20px; }
 .pv-passo { display: grid; gap: 10px; }
 .pv-passo h3 { font-size: 16px; }
+
+.pv-marca { padding: 0 20px 14px; text-align: center; font-size: 11px; letter-spacing: .02em; color: var(--pv-suave); opacity: .8; }
+.pv-marca b { font-weight: 600; }
 
 .pv-lgpd { color: var(--pv-suave); font-size: 12px; line-height: 1.4; }
 .pv-lgpd summary { cursor: pointer; list-style: none; }
@@ -61,7 +66,7 @@
 .pv-peca:focus-visible, .pv-btn:focus-visible { outline: 3px solid var(--pv-foco); outline-offset: 2px; }
 
 .pv-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.pv-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 24px; border: 0; border-radius: 999px; background: var(--pv-destaque); color: var(--pv-texto-destaque); font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
+.pv-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 24px; border: 0; border-radius: var(--pv-raio-loja, 999px); background: var(--pv-destaque); color: var(--pv-texto-destaque); font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
 .pv-btn:hover { filter: brightness(1.08); }
 .pv-btn:disabled { background: #d1d5db; color: #6b7280; cursor: not-allowed; filter: none; }
 .pv-sec { background: #fff; color: var(--pv-cor); border: 1px solid var(--pv-borda); }

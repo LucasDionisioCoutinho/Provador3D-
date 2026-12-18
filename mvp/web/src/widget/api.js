@@ -25,10 +25,14 @@ export async function buscarLimite(base = '') {
 /**
  * Envia foto + peça. Devolve { blob, restantes } ou lança Error com mensagem para a cliente.
  */
-export async function provar({ base = '', foto, roupa, peca, signal }) {
+export async function provar({ base = '', foto, roupa, peca, recorte, signal }) {
   const form = new FormData();
   // Peça da página da loja (URL da foto + tipo) ou do catálogo do servidor (id).
-  if (peca?.url) { form.append('roupaUrl', peca.url); form.append('tipo', peca.tipo); } else form.append('roupa', roupa);
+  if (peca?.url) {
+    form.append('roupaUrl', peca.url); form.append('tipo', peca.tipo); form.append('nome', peca.nome || '');
+  } else form.append('roupa', roupa);
+  // Onde cortar a foto da peça (só a roupa, sem rosto e pés da modelo): veja recortePeca.
+  if (recorte) form.append('recorte', recorte);
   form.append('foto', foto);
   let r;
   try {
