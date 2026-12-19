@@ -44,8 +44,8 @@ export function criarApp(opcoes = {}) {
   const motorReserva = 'motorReserva' in opcoes ? opcoes.motorReserva : escolherMotorReserva(motor);
   const TIMEOUT_MS = Number(opcoes.timeoutMs ?? process.env.TIMEOUT_MS ?? 60000);
   const fila = criarFila({
-    concorrencia: Number(opcoes.concorrencia ?? process.env.FILA_CONCORRENCIA ?? 1),
-    maximo: Number(opcoes.filaMax ?? process.env.FILA_MAX ?? 5),
+    concorrencia: Number(opcoes.concorrencia ?? process.env.FILA_CONCORRENCIA ?? 8),
+    maximo: Number(opcoes.filaMax ?? process.env.FILA_MAX ?? 40),
   });
   const origens = (process.env.ORIGENS_PERMITIDAS || '*').split(',').map((s) => s.trim());
   const cacheRoupas = new Map();

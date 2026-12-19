@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import sharp from 'sharp';
 import { criarApp } from '../src/app.js';
 import { ErroMotor } from '../motores/erros.js';
-import { abrirBanco } from '../src/lojas.js';
+import { abrirBanco, lerLojasConfig } from '../src/lojas.js';
 
 process.env.BANCO = ':memory:'; // testes nunca tocam o banco de verdade
 
@@ -372,4 +372,25 @@ test('lojas: cadastro recusa código, plano e domínio inválidos', () => {
   assert.throws(() => lojas.criar({ id: 'loja', dominios: 'não é domínio', plano: 'essencial' }), /domínio/);
   const l = lojas.criar({ id: 'loja', dominios: 'https://WWW.Loja.com.br/produtos, loja.com.br', plano: 'avancado' });
   assert.deepEqual(l.dominios, ['www.loja.com.br', 'loja.com.br']);
+});
+
+test('lojas: a variável LOJAS cria as que faltam e atualiza as existentes, a cada início', () => {
+  const lojas = abrirBanco(':memory:');
+  const config = lerLojasConfig(JSON.stringify([
+    { id: 'loja-a', nome: 'Loja A', dominios: 'loja-a.com.br', plano: 'essencial' },
+    { id: 'loja-b', dominios: ['lojab.com.br', 'lojab.lojavirtualnuvem.com.br'], plano: 'profissional', extra: true },
+    { id: 'loja-c', dominios: 'lojac.com.br', plano: 'essencial', ativa: false },
+  ]));
+  assert.equal(lojas.sincronizar(config).length, 3);
+  assert.deepEqual(lojas.buscar('loja-b').dominios, ['lojab.com.br', 'lojab.lojavirtualnuvem.com.br']);
+  assert.equal(lojas.buscar('loja-c').ativa, false);
+  lojas.registrar('loja-a', 'provou', 'Camisa');
+  lojas.sincronizar([{ id: 'loja-a', dominios: 'loja-a.com.br', plano: 'avancado' }]);
+  assert.equal(lojas.buscar('loja-a').plano, 'avancado', 'mudou o plano');
+  assert.equal(lojas.buscar('loja-a').nome, 'Loja A', 'campo ausente fica como estava');
+  assert.equal(lojas.uso(lojas.buscar('loja-a')).provas, 1, 'a contagem do mês continua');
+  assert.deepEqual(lerLojasConfig(''), []);
+  assert.throws(() => lerLojasConfig('{loja'), /JSON/);
+  assert.throws(() => lerLojasConfig('{"id":"x"}'), /lista/);
+  assert.throws(() => lojas.sincronizar([{ id: 'loja-x', dominios: 'x.com.br', plano: 'inexistente' }]), /plano/);
 });

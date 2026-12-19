@@ -65,22 +65,22 @@ Os outros valores (`LIMITE_DIARIO`, `TIMEOUT_MS`, `FILA_MAX`…) estão explicad
 
 ## Várias lojas
 
-Cada loja é cadastrada no servidor com um código, os domínios do site e o plano. O botão só aparece se a loja está ativa, o site é um dos domínios dela (o `www.` e outros subdomínios valem) e ainda há provas no mês (ou ela aceitou provas extras).
+Cada loja é cadastrada no servidor com um código, os domínios do site e o plano. Há dois jeitos: pelo terminal (abaixo) ou pela variável `LOJAS` (lista JSON, veja `.env.example`), que o servidor aplica a cada início: cria as lojas que faltam e atualiza as outras. Na hospedagem, use a variável. O botão só aparece se a loja está ativa, o site é um dos domínios dela (o `www.` e outros subdomínios valem) e ainda há provas no mês (ou ela aceitou provas extras).
 
 ```bash
 cd mvp/server
-npm run lojas -- criar futwear --nome "Futwear" --dominios lojafutwear.com.br --plano piloto
+npm run lojas -- criar minha-loja --nome "Minha Loja" --dominios minhaloja.com.br --plano piloto
 npm run lojas -- listar
-npm run lojas -- relatorio futwear            # mês atual; ou relatorio futwear 2026-12
-npm run lojas -- plano futwear essencial      # trocar de plano
-npm run lojas -- extra futwear sim            # passar do limite, cobrando por prova extra
-npm run lojas -- dominios futwear lojafutwear.com.br,futwear.com.br
-npm run lojas -- desativar futwear            # ou ativar
+npm run lojas -- relatorio minha-loja            # mês atual; ou relatorio minha-loja 2026-12
+npm run lojas -- plano minha-loja essencial      # trocar de plano
+npm run lojas -- extra minha-loja sim            # passar do limite, cobrando por prova extra
+npm run lojas -- dominios minha-loja minhaloja.com.br,minha-loja.lojavirtualnuvem.com.br
+npm run lojas -- desativar minha-loja            # ou ativar
 ```
 
 | Plano | Provas no mês | Preço |
 |---|---|---|
-| `piloto` | 150 | grátis (só a Futwear) |
+| `piloto` | 150 | grátis (lojas em teste) |
 | `essencial` | 150 | R$ 199,90 |
 | `profissional` | 500 | R$ 449,90 |
 | `avancado` | 1.500 | R$ 1.149,90 |
@@ -90,11 +90,20 @@ O mês vira no horário de Brasília. Prova que falha não conta. O relatório m
 
 Em produção, ponha `EXIGIR_LOJA=1` no `.env`: sem isso, sites sem código também conseguem usar o provador (bom só para a demonstração local).
 
+## Publicar (Render)
+
+O arquivo `render.yaml` na raiz do repositório já descreve o serviço. No render.com: **New > Blueprint**, escolha o repositório e preencha no painel as duas variáveis secretas:
+
+- `FAL_KEY`: a chave do fal.ai.
+- `LOJAS`: a lista das lojas (JSON). Para incluir, mudar de plano ou desativar uma loja, edite a variável: o servidor reinicia e aplica.
+
+Cada commit no branch publicado vira atualização no ar. O plano grátis do Render desliga depois de 15 min sem uso (volta em ~1 min) e não tem disco: o banco some ao reiniciar. As lojas voltam pela variável `LOJAS`, mas a contagem de provas do mês zera. Antes da primeira loja pagante, troque para o plano Starter e adicione um disco (`BANCO=/var/data/talyo.db`), para a contagem que vira cobrança não se perder.
+
 ## Colocar no site da loja
 
 ```html
 <script src="https://SEU-SERVIDOR/widget/provador-widget.js"
-        data-api="https://SEU-SERVIDOR" data-loja-id="futwear"></script>
+        data-api="https://SEU-SERVIDOR" data-loja-id="minha-loja"></script>
 
 <button data-provador-roupa="camiseta-lisa">Provar em mim</button>
 ```
@@ -136,7 +145,7 @@ Registre em `motores/index.js` e use `MOTOR=meu-motor`. Para erros, lance `ErroM
 ## Controle de custo
 
 - 5 provas por visitante por dia (id aleatório guardado no navegador), mais um teto de 30 por IP para quem apaga o id. Prova que falha por culpa do motor (lotado, fora do ar, timeout) não conta.
-- Fila: 1 prova rodando e até 5 esperando; acima disso, resposta imediata "o provador está lotado".
+- Fila (todas as lojas juntas): 8 provas rodando e até 40 esperando (`FILA_CONCORRENCIA`, `FILA_MAX`); acima disso, resposta imediata "o provador está lotado". O servidor só espera a IA, então o teto real é o limite de concorrência da conta no fal.ai: os dois devem bater.
 - Timeout de 60 s (incluindo o tempo na fila); a chamada ao motor é cancelada.
 
 ## Testes
@@ -152,7 +161,7 @@ node test/bateria.mjs --rodar     # as provas de verdade, lado a lado (gasta cot
 cd ../web
 npm run build && npm run e2e      # 20 testes no navegador (Chrome), com o motor de teste
 node test/loja-real.mjs <url>     # põe o widget numa página real de produto da Nuvemshop (não envia prova)
-                                  #   LOJA=futwear para testar com o código da loja
+                                  #   LOJA=minha-loja para testar com o código da loja
 ```
 
 Os resultados (imagens e folhas de comparação) ficam em `server/test/resultados/`.

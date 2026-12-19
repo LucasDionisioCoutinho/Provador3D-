@@ -1,12 +1,12 @@
 // Cadastro das lojas clientes e relatório do mês. Rode no servidor (usa o mesmo BANCO do .env):
 //
 //   npm run lojas -- listar
-//   npm run lojas -- criar futwear --nome "Futwear" --dominios lojafutwear.com.br --plano piloto
-//   npm run lojas -- plano futwear essencial
-//   npm run lojas -- extra futwear sim          (passa do limite cobrando R$ 1,50 por prova)
-//   npm run lojas -- dominios futwear lojafutwear.com.br,futwear.lojavirtualnuvem.com.br
-//   npm run lojas -- desativar futwear          (o botão some do site) | ativar futwear
-//   npm run lojas -- relatorio futwear [2026-12]
+//   npm run lojas -- criar minha-loja --nome "Minha Loja" --dominios minhaloja.com.br --plano piloto
+//   npm run lojas -- plano minha-loja essencial
+//   npm run lojas -- extra minha-loja sim          (passa do limite cobrando R$ 1,50 por prova)
+//   npm run lojas -- dominios minha-loja minhaloja.com.br,minha-loja.lojavirtualnuvem.com.br
+//   npm run lojas -- desativar minha-loja          (o botão some do site) | ativar minha-loja
+//   npm run lojas -- relatorio minha-loja [2026-12]
 import 'dotenv/config';
 import { abrirBanco } from '../src/lojas.js';
 import { PLANOS, PRECO_EXTRA } from '../src/planos.js';

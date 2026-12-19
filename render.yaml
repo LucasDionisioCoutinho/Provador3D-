@@ -1,0 +1,36 @@
+# Configuração do Render (render.com): New > Blueprint > escolha este repositório.
+# As variáveis com "sync: false" são preenchidas no painel (nunca no código): FAL_KEY e LOJAS.
+services:
+  - type: web
+    name: talyo-provador
+    runtime: node
+    plan: free            # na primeira loja pagante: starter + disco (veja o README)
+    region: virginia      # perto dos servidores da IA (fal.ai, EUA)
+    rootDir: mvp
+    buildCommand: cd web && npm ci && npm run build && cd ../server && npm ci --omit=dev
+    startCommand: cd server && npm start
+    healthCheckPath: /api/saude
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: MOTOR
+        value: nanobanana
+      - key: FAL_KEY
+        sync: false
+      - key: LOJAS
+        sync: false
+      - key: EXIGIR_LOJA
+        value: "1"
+      - key: TRUST_PROXY
+        value: "1"
+      - key: ORIGENS_PERMITIDAS
+        value: "*"
+      - key: FILA_CONCORRENCIA
+        value: "8"
+      - key: FILA_MAX
+        value: "40"
+      - key: LIMITE_DIARIO
+        value: "5"
+      - key: LIMITE_DIARIO_IP
+        value: "30"

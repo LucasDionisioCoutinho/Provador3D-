@@ -57,10 +57,10 @@ function criarLojas(db) {
     listar: () => q.todas.all().map(ler),
 
     criar({ id, nome, dominios, plano, extra = false }) {
-      if (!/^[a-z0-9][a-z0-9-]{1,39}$/.test(id || '')) throw new Error('código inválido: use letras minúsculas, números e hífen (ex.: futwear)');
+      if (!/^[a-z0-9][a-z0-9-]{1,39}$/.test(id || '')) throw new Error('código inválido: use letras minúsculas, números e hífen (ex.: minha-loja)');
       if (!planoValido(plano)) throw new Error(`plano inválido: use ${Object.keys(PLANOS).join(', ')}`);
       const lista = normalizarDominios(dominios);
-      if (!lista.length) throw new Error('informe ao menos um domínio (ex.: lojafutwear.com.br)');
+      if (!lista.length) throw new Error('informe ao menos um domínio (ex.: minhaloja.com.br)');
       q.inserir.run(id, String(nome || id), lista.join(','), plano, extra ? 1 : 0, new Date().toISOString());
       return this.buscar(id);
     },
@@ -80,6 +80,21 @@ function criarLojas(db) {
       db.prepare('UPDATE lojas SET nome = ?, dominios = ?, plano = ?, extra = ?, ativa = ? WHERE id = ?')
         .run(novo.nome, novo.dominios, novo.plano, novo.extra, novo.ativa, id);
       return this.buscar(id);
+    },
+
+    /**
+     * Lojas da configuração (variável LOJAS): cria as que faltam e atualiza as que já existem.
+     * Em hospedagem sem disco (o banco some quando o servidor reinicia), é daqui que elas voltam.
+     */
+    sincronizar(lista) {
+      for (const l of lista) {
+        if (q.loja.get(l.id)) this.atualizar(l.id, { nome: l.nome, dominios: l.dominios, plano: l.plano, extra: l.extra, ativa: l.ativa });
+        else {
+          this.criar(l);
+          if (l.ativa === false) this.atualizar(l.id, { ativa: false });
+        }
+      }
+      return this.listar();
     },
 
     registrar(loja, tipo, peca = '', quando = new Date()) {
@@ -120,6 +135,20 @@ function normalizarDominios(texto) {
 }
 
 /** O pedido veio do site da loja? Aceita o domínio e seus subdomínios (www., loja.). */
+/**
+ * Lê a variável LOJAS: uma lista JSON, por exemplo
+ *   [{"id":"loja-a","nome":"Loja A","dominios":"loja-a.com.br","plano":"essencial"},
+ *    {"id":"loja-b","dominios":["lojab.com.br","lojab.lojavirtualnuvem.com.br"],"plano":"profissional","extra":true}]
+ * Vazia: lista vazia. Inválida: erro (melhor o servidor não subir do que subir sem as lojas).
+ */
+export function lerLojasConfig(texto) {
+  if (!texto || !String(texto).trim()) return [];
+  let lista;
+  try { lista = JSON.parse(texto); } catch (e) { throw new Error(`LOJAS não é um JSON válido: ${e.message}`); }
+  if (!Array.isArray(lista)) throw new Error('LOJAS precisa ser uma lista: [{"id": ..., "dominios": ..., "plano": ...}]');
+  return lista;
+}
+
 export function origemDaLoja(loja, origem) {
   let host;
   try { host = new URL(origem).hostname.toLowerCase(); } catch { return false; }
