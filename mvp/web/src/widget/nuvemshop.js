@@ -1,6 +1,6 @@
 // Lê a peça da página de produto de uma loja Nuvemshop e decide se dá para provar.
 // Não precisa de acesso à loja: usa só o que a própria página pública mostra
-// (o objeto LS.product, a foto de compartilhamento og:image e o botão "Comprar").
+// (o objeto LS.product, as fotos de cada variação, a foto og:image e o botão "Comprar").
 
 const sem = (t) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
@@ -40,6 +40,25 @@ export function fotoGrande(url) {
   return url.replace(/^http:/, 'https:').replace(/-\d+-\d+\.(webp|jpe?g|png)(\?.*)?$/i, '-1024-1024.$1');
 }
 
+/**
+ * Foto da variação escolhida (cor/tamanho) no bloco do produto, ou null. Muitas lojas usam
+ * como primeira foto uma de todas as cores juntas; a da variação mostra só a peça certa.
+ */
+export function fotoDaVariacao(doc = document) {
+  const bloco = doc.querySelector('[data-store="product-buy-button"]')?.closest('[data-variants]');
+  if (!bloco) return null;
+  let variacoes;
+  try { variacoes = JSON.parse(bloco.dataset.variants); } catch { return null; }
+  if (!Array.isArray(variacoes)) return null;
+  const escolhas = {};
+  for (const s of bloco.querySelectorAll('select[name^="variation["]')) {
+    const i = s.name.match(/\[(\d+)\]/)?.[1];
+    if (i != null) escolhas[`option${i}`] = s.value;
+  }
+  const v = variacoes.find((x) => Object.entries(escolhas).every(([k, valor]) => x[k] === valor));
+  return v?.image_url ? fotoGrande(v.image_url.replace(/^\/\//, 'https://')) : null;
+}
+
 /** A peça desta página, ou null se não for página de produto de roupa. */
 export function pecaDaPagina(doc = document, win = window) {
   const nome = win.LS?.product?.name;
@@ -47,7 +66,7 @@ export function pecaDaPagina(doc = document, win = window) {
   const tipo = tipoPeloNome(nome);
   if (!tipo) return null;
   const og = doc.querySelector('meta[property="og:image"]')?.content;
-  const url = fotoGrande(og);
+  const url = fotoDaVariacao(doc) || fotoGrande(og);
   if (!url) return null;
   return { id: `nuvemshop-${win.LS.product.id}`, nome, tipo, url, imagem: url };
 }

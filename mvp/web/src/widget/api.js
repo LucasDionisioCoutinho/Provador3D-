@@ -56,7 +56,7 @@ export async function provar({ base = '', foto, roupa, peca, recorte, signal }) 
   if (peca?.url) {
     form.append('roupaUrl', peca.url); form.append('tipo', peca.tipo); form.append('nome', peca.nome || '');
   } else form.append('roupa', roupa);
-  // Onde cortar a foto da peça (só a roupa, sem rosto e pés da modelo): veja recortePeca.
+  // Onde cortar a foto da peça (sem os pés da modelo): veja analisarPeca em checarFoto.js.
   if (recorte) form.append('recorte', recorte);
   form.append('foto', foto);
   let r;

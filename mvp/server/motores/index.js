@@ -2,23 +2,24 @@
 // arquivo nesta pasta exportando `provar(fotoPessoa, fotoRoupa, opcoes)` e `nome`,
 // e registre-o abaixo.
 import * as fashn from './fashn.js';
-import * as flux from './flux.js';
+import * as nanobanana from './nanobanana.js';
 import * as teste from './teste.js';
 
-export const MOTORES = { fashn, flux, teste };
+export const MOTORES = { fashn, nanobanana, teste };
 
-export function escolherMotor(nome = process.env.MOTOR || 'fashn') {
+export function escolherMotor(nome = process.env.MOTOR || 'nanobanana') {
   const motor = MOTORES[nome.toLowerCase()];
   if (!motor) throw new Error(`MOTOR desconhecido: "${nome}". Use: ${Object.keys(MOTORES).join(', ')}`);
   return motor;
 }
 
 /**
- * Motor das peças largas/compridas (pantalona, vestido, saia, macacão). Padrão: FLUX quando o
- * motor principal é o FASHN (os dois usam a mesma FAL_KEY); senão, o próprio motor principal.
- * Para trocar: MOTOR_LARGAS=fashn (desliga a separação), flux, etc.
+ * Motor de reserva: entra quando o principal falha (fora do ar, recusou, trocou o cenário).
+ * Padrão: FASHN quando o principal é o Nano Banana (mesma FAL_KEY); nos outros, nenhum.
+ * MOTOR_RESERVA=nenhum desliga.
  */
-export function escolherMotorLargas(principal, nome = process.env.MOTOR_LARGAS) {
+export function escolherMotorReserva(principal, nome = process.env.MOTOR_RESERVA) {
+  if (nome === 'nenhum') return null;
   if (nome) return escolherMotor(nome);
-  return principal === fashn ? flux : principal;
+  return principal === nanobanana ? fashn : null;
 }

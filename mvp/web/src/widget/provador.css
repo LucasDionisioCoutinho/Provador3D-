@@ -71,13 +71,36 @@
 .pv-btn:disabled { background: #d1d5db; color: #6b7280; cursor: not-allowed; filter: none; }
 .pv-sec { background: #fff; color: var(--pv-cor); border: 1px solid var(--pv-borda); }
 
-.pv-carregando { display: grid; gap: 12px; padding: 16px; border-radius: 12px; background: #f9fafb; justify-items: start; }
-.pv-carregando-topo { display: flex; align-items: center; gap: 16px; }
+/* Espera: a foto da cliente num quadro escuro, com uma faixa de luz varrendo de cima a baixo. */
+/* Tudo cabe na tela sem rolar: a altura do quadro é a da janela menos topo, textos, barra e botão. */
+.pv-carregando { gap: 12px; }
+.pv-scan { position: relative; overflow: hidden; border-radius: 14px; background: #0b0d12; aspect-ratio: 3 / 4;
+  height: clamp(200px, calc(100dvh - 350px), 640px); max-width: 100%; justify-self: center; }
+.pv-scan > img:first-child { width: 100%; height: 100%; object-fit: contain; display: block; filter: saturate(0.85) brightness(0.92); }
+/* Faixa de luz que desce e sobe pela foto inteira, com uma linha fina no meio (simétrica: serve
+   nos dois sentidos). */
+.pv-scan-luz { position: absolute; left: 0; right: 0; height: 18%; top: -9%; pointer-events: none; mix-blend-mode: screen;
+  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--pv-destaque) 28%, transparent) 38%, rgb(255 255 255 / 0.85) 49%, #fff 50%, rgb(255 255 255 / 0.85) 51%, color-mix(in srgb, var(--pv-destaque) 28%, transparent) 62%, transparent);
+  animation: pv-varrer 2.4s ease-in-out infinite alternate; }
+@keyframes pv-varrer { from { top: -9%; } to { top: 91%; } }
+.pv-scan-canto { position: absolute; width: 22px; height: 22px; border: 2px solid rgb(255 255 255 / 0.9); pointer-events: none; }
+.pv-c1 { top: 12px; left: 12px; border-right: 0; border-bottom: 0; border-top-left-radius: 6px; }
+.pv-c2 { top: 12px; right: 12px; border-left: 0; border-bottom: 0; border-top-right-radius: 6px; }
+.pv-c3 { bottom: 12px; left: 12px; border-right: 0; border-top: 0; border-bottom-left-radius: 6px; }
+.pv-c4 { bottom: 12px; right: 12px; border-left: 0; border-top: 0; border-bottom-right-radius: 6px; }
+.pv-scan-etiqueta { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: 999px; background: rgb(0 0 0 / 0.55); color: #fff; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; backdrop-filter: blur(4px); }
+.pv-scan-etiqueta i { width: 7px; height: 7px; border-radius: 50%; background: var(--pv-destaque); box-shadow: 0 0 0 0 var(--pv-destaque); animation: pv-pulso 1.4s ease-out infinite; }
+@keyframes pv-pulso { 70% { box-shadow: 0 0 0 7px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+.pv-scan-peca { position: absolute; right: 40px; bottom: 40px; width: 22%; max-width: 92px; aspect-ratio: 1; object-fit: contain; background: #fff; border-radius: 10px; border: 2px solid #fff; box-shadow: 0 6px 18px rgb(0 0 0 / 0.35); }
+.pv-scan-texto { text-align: center; }
+.pv-scan-texto small { color: var(--pv-suave); }
+.pv-carregando > .pv-btn { justify-self: center; }
 .pv-barra { width: 100%; height: 6px; border-radius: 999px; background: #e5e7eb; overflow: hidden; }
 .pv-barra span { display: block; height: 100%; background: var(--pv-destaque); border-radius: inherit; transition: width 1s linear; }
 .pv-giro { width: 36px; height: 36px; border-radius: 50%; border: 4px solid var(--pv-claro); border-top-color: var(--pv-destaque); animation: pv-giro 0.9s linear infinite; flex: none; }
 @keyframes pv-giro { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .pv-giro { animation-duration: 3s; } .pv-barra span { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .pv-giro { animation-duration: 3s; } .pv-barra span { transition: none; } .pv-scan-luz { animation-duration: 4.5s; } .pv-scan-etiqueta i { animation: none; } }
 
 .pv-comparar { display: grid; grid-template-columns: 1fr 1.3fr; gap: 12px; align-items: start; }
 .pv-comparar figure { margin: 0; display: grid; gap: 6px; }
@@ -86,6 +109,7 @@
 .pv-comparar figcaption { font-size: 13px; font-weight: 600; text-align: center; }
 
 @media (max-width: 520px) {
+  .pv-scan { height: clamp(200px, calc(100dvh - 300px), 640px); }
   .pv { width: 100vw; max-height: 100dvh; border-radius: 0; margin: 0; height: 100dvh; max-width: 100vw; }
   .pv-corpo { padding: 16px; }
   .pv-pecas { grid-template-columns: repeat(3, 1fr); }

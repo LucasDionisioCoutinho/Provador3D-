@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { checarFoto, FotoRuim, recortePeca } from './checarFoto.js';
+import { checarFoto, FotoRuim, analisarPeca } from './checarFoto.js';
 import { buscarCatalogo, buscarLimite, provar } from './api.js';
 
 /**
@@ -10,6 +10,15 @@ import { buscarCatalogo, buscarLimite, provar } from './api.js';
  *   marca: mostra a assinatura discreta "Provador por TALYO AI" no rodapé.
  *   onProvou: chamada quando uma prova fica pronta (o embed usa para o relatório da loja).
  */
+// O que a tela diz enquanto a IA trabalha, pelo tempo de espera.
+function etapa(s) {
+  if (s < 4) return 'Analisando sua foto…';
+  if (s < 9) return 'Encontrando seu corpo e sua pose…';
+  if (s < 16) return 'Vestindo a peça em você…';
+  if (s < 25) return 'Ajustando caimento e detalhes…';
+  return 'Quase pronto…';
+}
+
 export function Provador({ aberto, onFechar, api = '', roupaInicial, pecaExterna, loja = 'esta loja', marca = true, onProvou }) {
   const dialogo = useRef(null);
   const [catalogo, setCatalogo] = useState([]);
@@ -85,7 +94,7 @@ export function Provador({ aberto, onFechar, api = '', roupaInicial, pecaExterna
     pedido.current = new AbortController();
     try {
       const pecaAtual = pecaExterna || catalogo.find((p) => p.id === roupa);
-      const recorte = pecaAtual ? await recortePeca(pecaAtual.url || pecaAtual.imagem) : null;
+      const { recorte } = pecaAtual ? await analisarPeca(pecaAtual.url || pecaAtual.imagem) : {};
       const r = await provar({ base: api, foto: foto.arquivo, roupa, peca: pecaExterna, recorte, signal: pedido.current.signal });
       if (resultado) URL.revokeObjectURL(resultado);
       setResultado(URL.createObjectURL(r.blob));
@@ -132,6 +141,22 @@ export function Provador({ aberto, onFechar, api = '', roupaInicial, pecaExterna
           </div>
           {restantes != null && <p className="pv-cota">{restantes > 0 ? `Você ainda pode fazer ${restantes} ${restantes === 1 ? 'prova' : 'provas'} hoje.` : 'Você usou todas as provas de hoje.'}</p>}
         </section>
+      ) : fase === 'provando' && foto ? (
+        <section className="pv-corpo pv-carregando" role="status" aria-live="polite">
+          {/* A foto da cliente sendo "escaneada" enquanto a IA trabalha. */}
+          <div className="pv-scan">
+            <img src={foto.url} alt="Sua foto" />
+            <span className="pv-scan-luz" aria-hidden="true" />
+            <span className="pv-scan-canto pv-c1" aria-hidden="true" /><span className="pv-scan-canto pv-c2" aria-hidden="true" />
+            <span className="pv-scan-canto pv-c3" aria-hidden="true" /><span className="pv-scan-canto pv-c4" aria-hidden="true" />
+            <span className="pv-scan-etiqueta"><i aria-hidden="true" />{segundos < 4 ? 'Analisando' : segundos < 20 ? 'Provando' : 'Finalizando'}</span>
+            {peca && <img className="pv-scan-peca" src={peca.imagem} alt="" />}
+          </div>
+          <p className="pv-scan-texto"><b>{etapa(segundos)}</b><br />
+            <small>{segundos <= 25 ? `Leva de 10 a 25 segundos · ${segundos}s` : 'Está levando um pouco mais que o normal. Falta pouco!'}</small></p>
+          <div className="pv-barra" aria-hidden="true"><span style={{ width: `${Math.min(95, (segundos / 22) * 90)}%` }} /></div>
+          <button type="button" className="pv-btn pv-sec" onClick={() => { pedido.current?.abort(); setFase('montar'); }}>Cancelar</button>
+        </section>
       ) : (
         <section className="pv-corpo">
           <div className="pv-passo">
@@ -172,23 +197,11 @@ export function Provador({ aberto, onFechar, api = '', roupaInicial, pecaExterna
           )}
 
           {erro && <p className="pv-erro" role="alert">{erro}</p>}
-          {fase === 'provando' ? (
-            <div className="pv-carregando" role="status">
-              <div className="pv-carregando-topo">
-                <div className="pv-giro" aria-hidden="true" />
-                <p><b>Criando sua imagem…</b> {segundos}s<br />
-                  <small>{segundos <= 25 ? 'Leva de 10 a 25 segundos.' : 'Está levando um pouco mais que o normal. Falta pouco!'}</small></p>
-              </div>
-              <div className="pv-barra" aria-hidden="true"><span style={{ width: `${Math.min(95, (segundos / 25) * 90)}%` }} /></div>
-              <button type="button" className="pv-btn pv-sec" onClick={() => { pedido.current?.abort(); setFase('montar'); }}>Cancelar</button>
-            </div>
-          ) : (
-            <div className="pv-acoes">
-              <button type="button" className="pv-btn" disabled={!podeProvar} onClick={enviar}>Provar</button>
-              <span className="pv-cota">Leva de 10 a 25 segundos.</span>
-              {restantes != null && <span className="pv-cota">{semProvas ? 'Você usou as provas de hoje. Volte amanhã!' : `${restantes} ${restantes === 1 ? 'prova restante' : 'provas restantes'} hoje`}</span>}
-            </div>
-          )}
+          <div className="pv-acoes">
+            <button type="button" className="pv-btn" disabled={!podeProvar || fase === 'provando'} onClick={enviar}>Provar</button>
+            <span className="pv-cota">Leva de 10 a 25 segundos.</span>
+            {restantes != null && <span className="pv-cota">{semProvas ? 'Você usou as provas de hoje. Volte amanhã!' : `${restantes} ${restantes === 1 ? 'prova restante' : 'provas restantes'} hoje`}</span>}
+          </div>
           {/* LGPD: aviso curto; clicar em Provar é a concordância. O texto completo fica em "Saiba mais". */}
           <details className="pv-lgpd">
             <summary>Ao clicar em Provar, você concorda em enviar sua foto para gerar a simulação. Ela é apagada logo em seguida. <span className="pv-link">Saiba mais</span></summary>

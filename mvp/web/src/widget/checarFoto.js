@@ -155,16 +155,27 @@ export async function checarFoto(arquivo, tipo = 'upper') {
 }
 
 // Pontos usados no recorte da foto da peça
-const BOCA_E = 9, BOCA_D = 10, TORNOZELO_E = 27, TORNOZELO_D = 28, PONTA_PE_E = 31, PONTA_PE_D = 32;
+const TORNOZELO_E = 27, TORNOZELO_D = 28, PONTA_PE_E = 31, PONTA_PE_D = 32;
 
 /**
- * Na foto da peça vestida numa modelo, acha onde cortar para sobrar só a roupa: abaixo do
- * queixo (mantém gola e alças) e acima dos pés. O motor de peças largas copia o rosto e o
- * calçado da modelo se eles forem junto. Foto sem modelo (peça em fundo liso): devolve null.
+ * Na foto da peça vestida numa modelo, acha onde cortar os pés (calçado da modelo), para a roupa
+ * chegar maior à IA. O topo fica inteiro (gola, alças e decote como na loja). Foto sem modelo
+ * (peça em fundo liso): devolve null.
  * @param {string} url foto da peça (precisa liberar CORS: o CDN da Nuvemshop libera)
- * @returns {Promise<string|null>} "topo,base" em frações da altura, como o servidor espera
+ * @returns {Promise<{recorte: string|null}>} recorte "topo,base" em frações da altura
  */
-export async function recortePeca(url) {
+export async function analisarPeca(url, limiteMs = 6000) {
+  // Nunca segura a prova: se a análise travar, segue sem recorte.
+  let timer;
+  const desistir = new Promise((ok) => { timer = setTimeout(() => { detector = null; ok({ recorte: null }); }, limiteMs); });
+  try {
+    return await Promise.race([analisar(url), desistir]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function analisar(url) {
   try {
     const img = await new Promise((ok, falha) => {
       const i = new Image();
@@ -173,23 +184,18 @@ export async function recortePeca(url) {
       i.onerror = falha;
       i.src = url;
     });
-    const [p] = (await (await detectorDePose()).detect(img)).landmarks;
-    if (!p) return null;
+    const [p] = (await detectorDePose()).detect(img).landmarks;
+    if (!p) return { recorte: null };
     const visivel = (...ids) => ids.every((k) => (p[k].visibility ?? 1) > 0.5);
-    let topo = 0, base = 1;
-    if (visivel(BOCA_E, BOCA_D, OMBRO_E, OMBRO_D)) {
-      const boca = (p[BOCA_E].y + p[BOCA_D].y) / 2, ombros = (p[OMBRO_E].y + p[OMBRO_D].y) / 2;
-      if (ombros > boca) topo = boca + (ombros - boca) * 0.55; // entre o queixo e a gola
-    }
     // Corta na altura da ponta dos pés: na barra de calça larga o tornozelo fica escondido e o
     // MediaPipe o põe alto demais (no macacão de teste cortaria 7% da perna).
+    let base = 1;
     if (visivel(PONTA_PE_E, PONTA_PE_D)) base = (p[PONTA_PE_E].y + p[PONTA_PE_D].y) / 2;
     else if (visivel(TORNOZELO_E, TORNOZELO_D)) base = Math.max(p[TORNOZELO_E].y, p[TORNOZELO_D].y) + 0.03;
-    topo = Math.max(0, Math.min(0.45, topo));
     base = Math.max(0.55, Math.min(1, base));
-    if (topo === 0 && base === 1) return null;
-    return `${topo.toFixed(3)},${base.toFixed(3)}`;
+    return { recorte: base === 1 ? null : `0,${base.toFixed(3)}` };
   } catch {
-    return null; // sem recorte a prova ainda funciona; o servidor confere o resultado
+    detector = null; // pode ter morrido (o MediaPipe aborta em alguns aparelhos): recria na próxima
+    return { recorte: null }; // a prova funciona sem o recorte
   }
 }

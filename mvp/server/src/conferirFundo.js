@@ -1,4 +1,4 @@
-// Confere se a IA manteve o cenário da foto da cliente. Alguns modelos (o FLUX, por exemplo)
+// Confere se a IA manteve o cenário da foto da cliente. Alguns modelos
 // às vezes trocam o fundo pelo da foto da loja ou colam pedaços da modelo da loja. Nesses casos
 // a borda da imagem (topo e laterais, onde normalmente só há cenário) muda muito.
 import sharp from 'sharp';

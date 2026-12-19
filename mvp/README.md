@@ -6,11 +6,11 @@ A cliente envia uma foto, escolhe uma peça e vê a peça vestida nela. É um wi
 mvp/
 ├── server/                 back-end Node.js + Express
 │   ├── motores/            um arquivo por motor, todos com provar(fotoPessoa, fotoRoupa)
-│   │   ├── fashn.js        padrão: FASHN v1.6 no fal.ai (camisetas, camisas, bermudas...)
-│   │   ├── flux.js         peças largas/compridas: FLUX Try-On Pro no fal.ai
+│   │   ├── nanobanana.js   padrão: Nano Banana 3 (Google) no fal.ai, para todas as peças
+│   │   ├── fashn.js        reserva: FASHN v1.6 no fal.ai, quando o Nano Banana falha
 │   │   ├── fal.js          chamada comum ao fal.ai e tradução dos erros
 │   │   ├── teste.js        motor sem IA, para desenvolver a tela sem gastar cota
-│   │   └── index.js        escolhe os motores pelas variáveis MOTOR e MOTOR_LARGAS
+│   │   └── index.js        escolhe os motores pelas variáveis MOTOR e MOTOR_RESERVA
 │   ├── src/
 │   │   ├── app.js          rotas: POST /api/provar, GET /api/catalogo, /api/limite, /api/saude
 │   │   ├── validacao.js    formato, tamanho, resolução e luz da foto
@@ -19,7 +19,6 @@ mvp/
 │   │   ├── planos.js       planos e preços
 │   │   ├── fila.js         fila simples (1 rodando, 5 esperando)
 │   │   ├── roupaExterna.js baixa a foto da peça da página da loja (só CDN da Nuvemshop)
-│   │   ├── pecaLarga.js    decide pelo nome/tipo se a peça vai para o motor de peças largas
 │   │   └── conferirFundo.js confere se a IA manteve o cenário da foto da cliente
 │   ├── scripts/lojas.mjs   cadastro das lojas pelo terminal (npm run lojas)
 │   ├── catalogo.json       o catálogo: id, nome, imagem, tipo, preço
@@ -55,10 +54,11 @@ Para testar a tela sem IA (nada sai do computador): `MOTOR=teste npm start`.
 
 | Variável | Para quê | Onde conseguir |
 |---|---|---|
-| `MOTOR` | `fashn` (padrão) ou `teste` | |
-| `FAL_KEY` | FASHN e FLUX (a mesma chave). FASHN ~US$ 0,075 por prova, FLUX ~US$ 0,05-0,06. Aceita foto da peça vestida em modelo, não só em fundo liso | fal.ai/dashboard/keys |
+| `MOTOR` | `nanobanana` (padrão, Nano Banana 3, ~US$ 0,05 por prova, 10-20 s), `fashn` (~US$ 0,075) ou `teste` | |
+| `FAL_KEY` | A chave do fal.ai, a mesma para todos os motores. Aceita foto da peça vestida em modelo ou em fundo liso | fal.ai/dashboard/keys |
+| `NANOBANANA_RESOLUCAO` | `1K` (padrão) ou `2K` (~50% mais caro) | |
+| `MOTOR_RESERVA` | Motor usado quando o principal falha. Vazio = `fashn` com `MOTOR=nanobanana`; `nenhum` desliga | |
 | `FASHN_MODO` | `quality` (padrão, ~15 s), `balanced` ou `performance` | |
-| `MOTOR_LARGAS` | Motor das peças largas/compridas (pantalona, vestido, saia, macacão). Vazio = `flux` quando `MOTOR=fashn` | O FASHN deixa essas peças justas; o FLUX mantém o caimento. O widget manda cortar o rosto e os pés da modelo da foto da peça |
 | `LIMITE_FUNDO` | `22` | Se a IA trocar o cenário da foto, o servidor tenta de novo e, se repetir, não mostra a imagem |
 
 Os outros valores (`LIMITE_DIARIO`, `TIMEOUT_MS`, `FILA_MAX`…) estão explicados no `.env.example`.
@@ -111,7 +111,7 @@ Qualquer elemento com `data-provador-roupa="<id do catálogo>"` abre o modal com
 { "id": "camiseta-lisa", "nome": "Camiseta branca lisa", "imagem": "/roupas/camiseta-lisa.png", "tipo": "upper", "preco": 89.9 }
 ```
 
-`tipo`: `upper` (parte de cima), `lower` (parte de baixo) ou `overall` (vestido, macacão). `fotoPeca` (opcional): `model` (peça vestida numa modelo), `flat-lay` (peça em fundo liso) ou `auto`. Peças `overall`, ou com nome de peça larga (pantalona, vestido, saia...), vão para o motor de peças largas.
+`tipo`: `upper` (parte de cima), `lower` (parte de baixo) ou `overall` (vestido, macacão). `fotoPeca` (opcional): `model` (peça vestida numa modelo), `flat-lay` (peça em fundo liso) ou `auto`. Parte de cima ou de baixo: a IA troca só essa peça e mantém o resto da roupa da cliente. Peça `overall`: troca o look inteiro.
 
 ## Trocar ou criar um motor
 
@@ -145,21 +145,21 @@ Registre em `motores/index.js` e use `MOTOR=meu-motor`. Para erros, lance `ErroM
 cd mvp/server
 npm test                          # 21 testes da API com motores falsos (rápido, sem IA)
 node test/preparar-fotos.mjs      # baixa as fotos de teste para test/fotos/ (fora do git)
-node test/motores.mjs             # testes com os motores reais (gasta cota)
-                                  #   --motores fashn,flux  --tentativas 3  --so 1,2,4
-node test/comparar-modelos.mjs    # mesma peça e fotos em vários modelos do fal, lado a lado (gasta cota)
+node test/bateria.mjs             # prévia GRÁTIS do que cada motor recebe, com peças reais de loja
+node test/bateria.mjs --rodar     # as provas de verdade, lado a lado (gasta cota: ~US$ 0,05 cada)
+                                  #   --so 1,3  --motores nanobanana,fashn  --clientes a.jpg,b.jpg
 
 cd ../web
-npm run build && npm run e2e      # 17 testes no navegador (Chrome), com o motor de teste
+npm run build && npm run e2e      # 20 testes no navegador (Chrome), com o motor de teste
 node test/loja-real.mjs <url>     # põe o widget numa página real de produto da Nuvemshop (não envia prova)
                                   #   LOJA=futwear para testar com o código da loja
 ```
 
-Os resultados (imagens, comparações e `motores.json`) ficam em `server/test/resultados/`.
+Os resultados (imagens e folhas de comparação) ficam em `server/test/resultados/`.
 
 ### Limites conhecidos
 
 - A checagem de pose (de lado, cortada, mais de uma pessoa) roda **só no navegador**, com MediaPipe. O servidor confere formato, tamanho, resolução e luz, mas não a pose: quem chamar a API direto consegue mandar uma foto de lado.
-- O FASHN deixa peças largas justas (testado com macacão pantalona): por isso elas vão para o FLUX.
-- O FLUX às vezes troca o cenário ou copia o rosto/calçado da modelo da loja. O widget corta o rosto e os pés da modelo da foto da peça, e o servidor confere o fundo e tenta de novo. A imagem do FLUX sai com até 1024 px de altura.
+- A IA às vezes troca o cenário da foto da cliente: o servidor confere o fundo, tenta de novo com outra semente e, se repetir, passa para o motor de reserva. O widget corta os pés da modelo da foto da peça (calçado é da cliente).
+- O FASHN (reserva) deixa peças largas justas e erra golas altas com zíper; por isso é só reserva.
 - A IA pode inventar detalhes da peça (ex.: um cinto que não existe). O resultado mostra a foto da loja ao lado e avisa que a peça recebida é a da foto.

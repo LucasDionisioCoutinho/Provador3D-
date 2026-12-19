@@ -195,15 +195,6 @@ test('peça da loja por URL: baixa a foto do CDN (WebP) e manda ao motor com o t
   }
 });
 
-test('peça larga: classificação pelo tipo e pelo nome', async () => {
-  const { pecaLarga } = await import('../src/pecaLarga.js');
-  for (const nome of ['Calça Pantalona Linho', 'Vestido Midi Floral', 'Saia Longa Plissada', 'Calça Wide Leg', 'Camiseta Oversized'])
-    assert.equal(pecaLarga(nome, 'lower'), true, nome);
-  for (const nome of ['Camiseta Corinthians Retrô', 'Bermuda Cargo Preta', 'Legging Fitness', 'Calça Jogger', 'Regata Canelada'])
-    assert.equal(pecaLarga(nome, 'upper'), false, nome);
-  assert.equal(pecaLarga('Peça sem pista no nome', 'overall'), true, 'tipo overall é sempre larga');
-});
-
 // Peça da loja por URL com o fetch do CDN simulado (cada teste usa uma URL própria por causa do cache).
 async function provarDaLoja(base, { url, tipo, nome, recorte }) {
   const form = new FormData();
@@ -222,25 +213,20 @@ async function comCdnFalso(fn) {
   try { return await fn(); } finally { globalThis.fetch = fetchOriginal; }
 }
 
-test('peça larga vai para o motor de peças largas, com a foto da peça recortada e o nome', async () => {
+test('foto da peça: em calça e peça inteira corta só os pés da modelo; o nome chega ao motor', async () => {
   await comCdnFalso(async () => {
     const chamadas = [];
-    const registra = (qual) => ({
-      nome: qual, provedor: 'teste',
-      provar: async (p, roupa, op) => { const m = await sharp(roupa).metadata(); chamadas.push({ qual, altura: m.height, nome: op.nome }); return sharp(p).jpeg().toBuffer(); },
-    });
-    const app = criarApp({ motor: registra('principal'), motorLargas: registra('largas') });
-    const s = app.listen(0); servidores.push(s); await new Promise((r) => s.once('listening', r));
-    const base = `http://127.0.0.1:${s.address().port}`;
+    const base = await subir({ provar: async (p, roupa, op) => { chamadas.push({ altura: (await sharp(roupa).metadata()).height, nome: op.nome }); return sharp(p).jpeg().toBuffer(); } });
 
-    const larga = await provarDaLoja(base, { url: 'https://dcdn-us.mitiendanube.com/stores/1/pantalona-1024-1024.webp', tipo: 'lower', nome: 'Calça Pantalona Verde', recorte: '0.200,0.900' });
-    assert.equal(larga.status, 200);
-    assert.equal(larga.headers.get('x-motor'), 'largas');
-    assert.deepEqual(chamadas.at(-1), { qual: 'largas', altura: 700, nome: 'Calça Pantalona Verde' }, 'recorta 20% em cima e 10% embaixo de 1000 px');
+    const calca = await provarDaLoja(base, { url: 'https://dcdn-us.mitiendanube.com/stores/1/pantalona-1024-1024.webp', tipo: 'lower', nome: 'Calça Pantalona Verde', recorte: '0.200,0.900' });
+    assert.equal(calca.status, 200);
+    assert.deepEqual(chamadas.at(-1), { altura: 900, nome: 'Calça Pantalona Verde' }, 'tira 10% embaixo de 1000 px; o topo fica inteiro');
 
-    const justa = await provarDaLoja(base, { url: 'https://dcdn-us.mitiendanube.com/stores/1/camiseta-1024-1024.webp', tipo: 'upper', nome: 'Camiseta Preta', recorte: '0.200,0.900' });
-    assert.equal(justa.status, 200);
-    assert.deepEqual(chamadas.at(-1), { qual: 'principal', altura: 1000, nome: 'Camiseta Preta' }, 'peça comum não é recortada');
+    await provarDaLoja(base, { url: 'https://dcdn-us.mitiendanube.com/stores/1/macacao-1024-1024.webp', tipo: 'overall', nome: 'Macacão Tricot', recorte: '0,0.900' });
+    assert.equal(chamadas.at(-1).altura, 900, 'peça inteira: também só os pés');
+
+    await provarDaLoja(base, { url: 'https://dcdn-us.mitiendanube.com/stores/1/camiseta-1024-1024.webp', tipo: 'upper', nome: 'Camiseta Preta', recorte: '0.200,0.900' });
+    assert.equal(chamadas.at(-1).altura, 1000, 'parte de cima não é recortada');
 
     const recorteRuim = await provarDaLoja(base, { url: 'https://dcdn-us.mitiendanube.com/stores/1/saia-1024-1024.webp', tipo: 'lower', nome: 'Saia Rodada', recorte: '0.9,0.1' });
     assert.equal(recorteRuim.status, 200);
@@ -252,15 +238,14 @@ test('cenário trocado pela IA: tenta de novo; se repetir, recusa sem mostrar e 
   await comCdnFalso(async () => {
     const outroCenario = () => sharp({ create: { width: 600, height: 800, channels: 3, background: '#f2f2f2' } }).jpeg().toBuffer();
     let tentativas = 0, sementes = [];
-    const umaVezErrado = { nome: 'largas', provedor: 'teste', confereFundo: true,
+    const umaVezErrado = { confereFundo: true,
       provar: async (p, roupa, op) => { sementes.push(op.seed); return ++tentativas === 1 ? outroCenario() : sharp(p).jpeg().toBuffer(); } };
-    let base = await subir(motorOk, { motorLargas: umaVezErrado });
+    let base = await subir(umaVezErrado);
     const r1 = await provarDaLoja(base, { url: 'https://dcdn-us.mitiendanube.com/stores/1/vestido-a-1024-1024.webp', tipo: 'overall', nome: 'Vestido Longo' });
     assert.equal(r1.status, 200, 'a segunda tentativa manteve o cenário');
     assert.deepEqual(sementes, [42, 7], 'tenta de novo com outra semente');
 
-    const sempreErrado = { nome: 'largas', provedor: 'teste', confereFundo: true, provar: outroCenario };
-    base = await subir(motorOk, { motorLargas: sempreErrado });
+    base = await subir({ confereFundo: true, provar: outroCenario });
     const r2 = await provarDaLoja(base, { url: 'https://dcdn-us.mitiendanube.com/stores/1/vestido-b-1024-1024.webp', tipo: 'overall', nome: 'Vestido Longo' });
     assert.equal(r2.status, 502);
     assert.match(r2.corpo.mensagem, /Tente outra foto/);
@@ -268,14 +253,32 @@ test('cenário trocado pela IA: tenta de novo; se repetir, recusa sem mostrar e 
   });
 });
 
-test('com o FASHN como motor principal, as peças largas usam o FLUX (como no servidor de verdade)', async () => {
+test('motor principal falha: a prova vai para o de reserva, uma vez; sem reserva, erro como antes', async () => {
+  const reserva = { nome: 'reserva', provedor: 'Reserva', provar: async (p) => sharp(p).jpeg().toBuffer() };
+  const caiu = { provar: async () => { throw new ErroMotor('indisponivel', 'fora do ar', 'HTTP 500'); } };
+  let base = await subir(caiu, { motorReserva: reserva });
+  const r = await enviar(base, { foto: await fotoBoa() });
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get('x-motor'), 'reserva');
+  assert.ok(logs.some((l) => /falso falhou \(indisponivel/.test(l)), 'registra no log');
+
+  const reservaCaiu = { ...reserva, provar: caiu.provar };
+  base = await subir(caiu, { motorReserva: reservaCaiu });
+  assert.equal((await enviar(base, { foto: await fotoBoa(), id: 'r2' })).status, 503, 'as duas falharam');
+
+  const config = { provar: async () => { throw new ErroMotor('config', 'sem chave', 'FAL_KEY'); } };
+  base = await subir(config, { motorReserva: reserva });
+  assert.equal((await enviar(base, { foto: await fotoBoa(), id: 'r3' })).status, 500, 'erro de configuração não troca de motor');
+});
+
+test('com o Nano Banana como motor principal, o FASHN fica de reserva (como no servidor de verdade)', async () => {
   const { MOTORES } = await import('../motores/index.js');
-  const app = criarApp({ motor: MOTORES.fashn });
+  const app = criarApp({ motor: MOTORES.nanobanana });
   const s = app.listen(0); servidores.push(s); await new Promise((r) => s.once('listening', r));
   const saude = await (await fetch(`http://127.0.0.1:${s.address().port}/api/saude`)).json();
-  assert.equal(saude.motor, MOTORES.fashn.nome);
-  assert.equal(saude.motorLargas, MOTORES.flux.nome);
-  assert.match(saude.provedor, /FASHN.*FLUX/, 'o aviso de privacidade cita os dois serviços');
+  assert.equal(saude.motor, MOTORES.nanobanana.nome);
+  assert.equal(saude.reserva, MOTORES.fashn.nome);
+  assert.match(saude.provedor, /Google.*FASHN/, 'o aviso de privacidade cita os dois serviços');
 });
 
 // ---------- Várias lojas ----------

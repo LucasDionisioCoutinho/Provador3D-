@@ -7,7 +7,6 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import os from 'node:os';
 import puppeteer from 'puppeteer-core';
 
 const AQUI = path.dirname(new URL(import.meta.url).pathname).replace(/^\/(\w:)/, '$1');
@@ -99,6 +98,10 @@ try {
   const pedidoProva = pagina.waitForRequest((r) => r.url().endsWith('/api/provar') && r.method() === 'POST', { timeout: 15000 });
   await pagina.click('.pv-acoes .pv-btn');
   await pagina.waitForSelector('.pv-carregando', { timeout: 5000 });
+  {
+    const r = await pagina.evaluate(() => { const d = document.querySelector('dialog.pv'); return { cabe: d.scrollHeight <= d.clientHeight + 1, sobra: d.scrollHeight - d.clientHeight, anima: getComputedStyle(document.querySelector('.pv-scan-luz')).animationName }; });
+    registrar('espera sem rolagem (1100x900)', r.cabe && r.anima === 'pv-varrer', r.cabe ? `cabe; linha ${r.anima}` : `rola ${r.sobra}px`);
+  }
   await pagina.screenshot({ path: path.join(SAIDA, 'front-carregando.png') });
   await pagina.waitForSelector('.pv-comparar', { timeout: 15000 });
   const tela = await pagina.evaluate(() => ({
@@ -107,13 +110,14 @@ try {
     baixar: document.querySelector('a[download]')?.getAttribute('download'),
     cota: document.querySelector('.pv-cota')?.textContent,
   }));
-  // A foto da peça é de modelo: o widget manda onde cortar (sem o rosto dela) para peças largas.
+  // A foto da peça é de modelo: o widget manda onde cortar os pés dela.
   {
     const req = await pedidoProva;
     const corpo = (req.postData?.() ?? (await req.fetchPostData?.())) || '';
     const recorte = /name="recorte"\r\n\r\n([^\r]+)/.exec(corpo)?.[1];
-    const [topo] = (recorte || '').split(',').map(Number);
-    registrar('recorte da peça enviado', topo > 0.15 && topo < 0.4, recorte || '(não enviado)');
+    // Só os pés são cortados: o topo (gola, alças) chega inteiro. Sem pés na foto, nem manda.
+    const [topo, base] = (recorte || '0,1').split(',').map(Number);
+    registrar('recorte da peça: topo inteiro', topo === 0 && base > 0.5 && base <= 1, recorte || '(não enviado: foto sem os pés)');
   }
   registrar('foto da loja + resultado + Baixar', /^\/roupas\//.test(tela.produto || '') && tela.imagens.length === 2 && tela.imagens.every(Boolean) && /\.jpg$/.test(tela.baixar || ''), JSON.stringify(tela));
   await pagina.screenshot({ path: path.join(SAIDA, 'front-resultado.png') });
@@ -140,6 +144,19 @@ try {
   await celular.screenshot({ path: path.join(SAIDA, 'front-celular-modal.png') });
   const cabe = await celular.evaluate(() => document.querySelector('dialog.pv').scrollWidth <= window.innerWidth);
   registrar('celular (390 px)', cabe, cabe ? 'modal cabe na largura da tela' : 'modal estoura a largura');
+  // Espera no celular, inclusive com tela baixa (barra do navegador aberta) e com "menos movimento"
+  for (const [w, h] of [[390, 844], [360, 640]]) {
+    await celular.setViewport({ width: w, height: h, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+    await celular.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: h === 640 ? 'reduce' : 'no-preference' }]);
+    await celular.click('.pv-acoes .pv-btn');
+    await celular.waitForSelector('.pv-carregando', { timeout: 5000 });
+    const r = await celular.evaluate(() => { const d = document.querySelector('dialog.pv'); return { cabe: d.scrollHeight <= d.clientHeight + 1, sobra: d.scrollHeight - d.clientHeight, anima: getComputedStyle(document.querySelector('.pv-scan-luz')).animationName }; });
+    await celular.screenshot({ path: path.join(SAIDA, `front-celular-espera-${h}.png`) });
+    registrar(`espera no celular ${w}x${h}`, r.cabe && r.anima === 'pv-varrer', r.cabe ? `cabe; linha ${r.anima}` : `rola ${r.sobra}px`);
+    await celular.waitForSelector('.pv-comparar', { timeout: 15000 });
+    await celular.click('.pv-acoes .pv-sec');
+    await celular.waitForSelector('.pv-ok', { timeout: 15000 });
+  }
 } finally {
   await navegador.close();
   servidor.kill();

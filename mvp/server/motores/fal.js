@@ -1,4 +1,4 @@
-// Chamada comum aos modelos do fal.ai (FASHN, FLUX): envia o pedido, traduz os erros para
+// Chamada comum aos modelos do fal.ai (FASHN, Nano Banana): envia o pedido, traduz os erros para
 // mensagens da cliente e devolve a imagem pronta. Chave em https://fal.ai/dashboard/keys
 import { ErroMotor } from './erros.js';
 

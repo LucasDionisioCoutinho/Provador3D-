@@ -23,10 +23,13 @@ export async function provar(fotoPessoa, fotoRoupa, { tipo, fotoPeca = 'auto', s
     category: CATEGORIA[tipo] || 'auto',
     mode: MODO,
     garment_photo_type: fotoPeca,
-    // true (padrão) = a peça pode ser mais larga/comprida que a roupa da foto. Testado em
-    // dez/2026: desligar (FASHN_SEGMENTACAO_LIVRE=0) não evitou invenções e piorou o rosto.
-    // Mesmo ligado, peças largas saem justas: elas vão para o motor FLUX (veja app.js).
-    segmentation_free: process.env.FASHN_SEGMENTACAO_LIVRE !== '0',
+    // true = veste por cima, sem apagar a roupa da foto; false = apaga a roupa antes.
+    // Peça inteira usa false. Testes de dez/2026 (Be Moon, foto de calça jeans larga):
+    // macacão longo saiu fiel com false; macaquinho com true deixou a calça jeans por baixo
+    // (com false as pernas saíram certas). Meia-calça preta também sobrava com true.
+    // Nas outras peças fica true: false piorou o rosto num teste com o macacão largo.
+    // O decote em V aberto no macaquinho de zíper saiu com true e com false: não é esta opção.
+    segmentation_free: process.env.FASHN_SEGMENTACAO_LIVRE ? process.env.FASHN_SEGMENTACAO_LIVRE !== '0' : tipo !== 'overall',
     moderation_level: 'conservative',
     num_samples: 1,
     seed: 42, // mesmo pedido, mesmo resultado
