@@ -7,6 +7,7 @@ import { criarApp } from '../src/app.js';
 import { ErroMotor } from '../motores/erros.js';
 import { abrirBanco, lerLojasConfig } from '../src/lojas.js';
 import { LIMITES_DEMO } from '../src/limite.js';
+import crypto from 'node:crypto';
 
 process.env.BANCO = ':memory:'; // testes nunca tocam o banco de verdade
 
@@ -502,3 +503,90 @@ test('produção: o endereço do servidor leva ao site; a lojinha de teste não 
   assert.ok([200, 404].includes(widget.status), 'o widget é servido quando já foi compilado');
   if (widget.status === 200) assert.match(widget.headers.get('content-type'), /javascript/);
 });
+
+// Nuvemshop falsa: guarda o que o servidor pediu e responde como a de verdade.
+function nuvemshopFalsa({ dominios = ['www.lojanova.com.br'], falhar = false } = {}) {
+  const pedidos = [];
+  const http = async (url, { metodo = 'GET', token, corpo } = {}) => {
+    pedidos.push({ url, metodo, token, corpo });
+    if (falhar) throw new Error('HTTP 400');
+    if (url.endsWith('/apps/authorize/token')) return { access_token: 'tok-123', token_type: 'bearer', scope: 'write_scripts', user_id: '555' };
+    if (url.endsWith('/555/store')) return { id: 555, name: { pt: 'Loja Nova' }, domains: dominios, original_domain: 'lojanova.lojavirtualnuvem.com.br' };
+    if (url.endsWith('/555/webhooks')) return { id: 1, ...corpo };
+    throw new Error('inesperado ' + url);
+  };
+  return { http, pedidos };
+}
+async function subirComNuvemshop(lojas, http) {
+  const app = criarApp({ motor: { nome: 'falso', provedor: 'teste', ...motorOk }, lojas, exigirLoja: true, httpNuvemshop: http });
+  const s = app.listen(0); servidores.push(s); await new Promise((r) => s.once('listening', r));
+  return `http://127.0.0.1:${s.address().port}`;
+}
+function comChavesNuvemshop(fn) {
+  return async () => {
+    Object.assign(process.env, { NUVEMSHOP_APP_ID: '60194', NUVEMSHOP_CLIENT_SECRET: 'segredo-teste' });
+    try { await fn(); } finally { delete process.env.NUVEMSHOP_APP_ID; delete process.env.NUVEMSHOP_CLIENT_SECRET; }
+  };
+}
+const assinar = (corpo) => crypto.createHmac('sha256', 'segredo-teste').update(corpo).digest('hex');
+async function avisoNuvemshop(base, rota, dados, assinatura) {
+  const corpo = JSON.stringify(dados);
+  return fetch(`${base}/nuvemshop/${rota}`, { method: 'POST', body: corpo, headers: { 'Content-Type': 'application/json', 'x-linkedstore-hmac-sha256': assinatura ?? assinar(corpo) } });
+}
+
+test('nuvemshop: instalar cadastra a loja no teste grátis, pede o aviso de desinstalação e não guarda a chave', comChavesNuvemshop(async () => {
+  const lojas = abrirBanco(':memory:');
+  const { http, pedidos } = nuvemshopFalsa();
+  const base = await subirComNuvemshop(lojas, http);
+  const r = await fetch(`${base}/nuvemshop/instalar?code=abc`, { redirect: 'manual' });
+  assert.equal(r.status, 302);
+  assert.equal(r.headers.get('location'), 'https://talyoai.com.br/instalado.html');
+  assert.deepEqual(pedidos[0].corpo, { client_id: '60194', client_secret: 'segredo-teste', grant_type: 'authorization_code', code: 'abc' });
+  assert.equal(pedidos[1].token, 'tok-123');
+  assert.deepEqual(pedidos[2].corpo, { event: 'app/uninstalled', url: 'https://api.talyoai.com.br/nuvemshop/aviso' });
+
+  const loja = lojas.buscar('ns-555');
+  assert.equal(loja.nome, 'Loja Nova');
+  assert.equal(loja.plano, 'teste');
+  assert.deepEqual(loja.dominios, ['www.lojanova.com.br', 'lojanova.com.br', 'lojanova.lojavirtualnuvem.com.br']);
+  assert.ok(!JSON.stringify(loja).includes('tok-123'), 'a chave da loja não é guardada');
+  assert.ok(logs.some((l) => l.includes('[aviso]') && l.includes('Loja Nova instalou')), 'o dono é avisado');
+
+  // o botão funciona no domínio da loja
+  const disp = await (await fetch(`${base}/api/loja?loja=ns-555`, { headers: { Origin: 'https://lojanova.com.br' } })).json();
+  assert.equal(disp.disponivel, true);
+}));
+
+test('nuvemshop: falha na instalação leva à página de erro; sem código também', comChavesNuvemshop(async () => {
+  const lojas = abrirBanco(':memory:');
+  const base = await subirComNuvemshop(lojas, nuvemshopFalsa({ falhar: true }).http);
+  for (const q of ['?code=abc', '']) {
+    const r = await fetch(`${base}/nuvemshop/instalar${q}`, { redirect: 'manual' });
+    assert.equal(r.headers.get('location'), 'https://talyoai.com.br/instalado.html?erro=1');
+  }
+  assert.equal(lojas.listar().length, 0);
+}));
+
+test('nuvemshop: avisos assinados; desinstalar desativa, reinstalar reativa mantendo o plano; apagar dados remove a loja', comChavesNuvemshop(async () => {
+  const lojas = abrirBanco(':memory:');
+  const { http } = nuvemshopFalsa();
+  const base = await subirComNuvemshop(lojas, http);
+  await fetch(`${base}/nuvemshop/instalar?code=abc`, { redirect: 'manual' });
+  lojas.atualizar('ns-555', { plano: 'essencial' });
+  lojas.registrar('ns-555', 'provou', 'Camiseta');
+
+  assert.equal((await avisoNuvemshop(base, 'aviso', { store_id: 555, event: 'app/uninstalled' }, 'assinatura-falsa')).status, 401, 'sem assinatura certa');
+  assert.equal(lojas.buscar('ns-555').ativa, true);
+  assert.equal((await avisoNuvemshop(base, 'aviso', { store_id: 555, event: 'app/uninstalled' })).status, 200);
+  assert.equal(lojas.buscar('ns-555').ativa, false, 'desinstalou: o botão some');
+
+  await fetch(`${base}/nuvemshop/instalar?code=xyz`, { redirect: 'manual' });
+  assert.equal(lojas.buscar('ns-555').ativa, true, 'reinstalou');
+  assert.equal(lojas.buscar('ns-555').plano, 'essencial', 'o plano continua');
+
+  assert.equal((await avisoNuvemshop(base, 'privacidade', { store_id: 555, customer: { id: 1 } })).status, 200, 'pedido sobre cliente: nada guardado');
+  assert.ok(lojas.buscar('ns-555'));
+  assert.equal((await avisoNuvemshop(base, 'privacidade', { store_id: 555 })).status, 200);
+  assert.equal(lojas.buscar('ns-555'), undefined, 'store/redact apaga a loja');
+  assert.equal(lojas.relatorio({ id: 'ns-555', nome: 'x', plano: 'teste' }).provou, 0, 'e os números dela');
+}));

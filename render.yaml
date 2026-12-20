@@ -48,6 +48,11 @@ services:
         sync: false
       - key: AVISO_URL
         sync: false
+      # Aplicativo da Nuvemshop (portal de parceiros). O Client Secret é secreto.
+      - key: NUVEMSHOP_APP_ID
+        sync: false
+      - key: NUVEMSHOP_CLIENT_SECRET
+        sync: false
 
   # Site de apresentação (talyoai.com.br): só arquivos estáticos. Site estático é grátis no
   # Render e não gasta as horas do plano free.

@@ -106,6 +106,15 @@ function criarLojas(db) {
       return this.listar();
     },
 
+    /**
+     * Apaga a loja e os números dela (pedido de apagar dados da Nuvemshop). Os registros de aceite
+     * ficam: não têm dado de ninguém e são a prova de que cada foto foi enviada com concordância.
+     */
+    apagar(id) {
+      db.prepare('DELETE FROM eventos WHERE loja = ?').run(id);
+      db.prepare('DELETE FROM lojas WHERE id = ?').run(id);
+    },
+
     registrarAceite(canal, versao, prova, quando = new Date()) {
       q.aceite.run(quando.toISOString(), String(canal).slice(0, 40), String(versao).slice(0, 40), String(prova).slice(0, 16));
     },

@@ -112,6 +112,17 @@ A demonstração ao vivo tem duas opções:
 - **Foto de exemplo:** mostra provas já prontas (`site/img/resultado-*.webp`), sem gastar nada. As pessoas e as peças foram criadas por IA.
 - **Foto da pessoa:** chama `POST /api/demo/provar`, que só aceita as peças marcadas `"demo": true` no `catalogo.json` e só vem dos domínios em `DEMO_ORIGENS`. Limites: `DEMO_LIMITE` por pessoa e `DEMO_LIMITE_IP` por IP no dia, e `DEMO_TETO_DIA` somando todo mundo (quem paga é a TALYO; ao bater o teto, chega um aviso). Com `TURNSTILE_SECRET` (Cloudflare Turnstile, grátis), exige o "não sou um robô"; a chave pública vai em `TURNSTILE_SITEKEY`, no topo de `site/app.js`.
 
+## Aplicativo da Nuvemshop
+
+A loja instala pela loja de aplicativos da Nuvemshop, com um clique (app #60194 no portal de parceiros):
+
+1. A Nuvemshop manda o lojista para `GET /nuvemshop/instalar?code=...`. O servidor troca o código pela chave da loja, lê nome e domínios, cadastra a loja como `ns-<número>` no plano `teste` (reinstalação mantém o plano) e pede o aviso de desinstalação. A chave da loja não é guardada. Você recebe um aviso em `AVISO_URL`.
+2. O botão entra na loja pelo script do app, cadastrado no portal com instalação automática. O conteúdo é `mvp/nuvemshop/carregador.js`: ele só carrega o widget daqui com a loja certa. Mudou o carregador? Suba uma versão nova no portal.
+3. `POST /nuvemshop/aviso` (assinado com HMAC do Client Secret): desinstalou ou suspendeu, a loja é desativada; voltou, é reativada.
+4. `POST /nuvemshop/privacidade` (os três avisos de LGPD do portal): pedido sobre cliente não tem o que apagar (não guardamos nada de clientes); pedido de apagar a loja remove a loja e os números dela.
+
+Configure no portal: redirecionamento `https://api.talyoai.com.br/nuvemshop/instalar` e os três avisos de privacidade em `https://api.talyoai.com.br/nuvemshop/privacidade`. No servidor: `NUVEMSHOP_APP_ID` e `NUVEMSHOP_CLIENT_SECRET`. Lojas que se instalam sozinhas precisam de banco que não some ao reiniciar (não use o Render grátis sem disco para lojas reais).
+
 ## Colocar no site da loja
 
 ```html

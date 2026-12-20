@@ -16,6 +16,7 @@ import { abrirBanco, origemDaLoja } from './lojas.js';
 import { conferirAviso, enviarAviso } from './avisos.js';
 import { ehHumano } from './humano.js';
 import { aceiteValido } from './aceite.js';
+import { rotasNuvemshop } from './nuvemshop.js';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLICO = path.join(RAIZ, 'public');
@@ -128,6 +129,8 @@ export function criarApp(opcoes = {}) {
     if (loja) lojas.registrar(loja.id, corpo.tipo, String(corpo.peca || ''));
     res.sendStatus(204);
   });
+  // Aplicativo da Nuvemshop (instalação com um clique, desinstalação, privacidade).
+  app.use('/nuvemshop', rotasNuvemshop({ lojas, http: opcoes.httpNuvemshop }));
   app.use('/roupas', express.static(path.join(PUBLICO, 'roupas'), { maxAge: '1h' }));
 
   // A foto fica só na memória (memoryStorage): nunca vai para o disco.

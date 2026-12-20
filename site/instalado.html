@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Provador instalado · TALYO AI</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700&display=swap">
+  <link rel="stylesheet" href="estilo.css">
+  <style>
+    .pronto { min-height: calc(100dvh - 65px); display: grid; place-items: center; padding: 3rem 0; background: var(--creme); }
+    .cartao { max-width: 34rem; padding: 2rem 1.5rem; border-radius: 22px; background: #fff; box-shadow: var(--sombra); text-align: center; }
+    .cartao h1 { font-size: clamp(1.6rem, 6vw, 2.2rem); }
+    .cartao p { color: var(--suave); }
+    .cartao ol { text-align: left; color: var(--texto); padding-left: 1.25rem; margin: 1.25rem 0 1.5rem; }
+    .cartao li { margin-bottom: .5rem; }
+    .selo-ok { display: grid; place-items: center; width: 64px; height: 64px; margin: 0 auto 1rem; border-radius: 50%; background: var(--cobre-fundo); color: var(--cobre-forte); font-size: 2rem; font-weight: 700; }
+    .erro .selo-ok { background: #fdf0e8; color: #7a3e17; }
+  </style>
+</head>
+<body>
+  <header class="topo">
+    <div class="caixa topo-linha">
+      <a class="marca" href="./" aria-label="TALYO AI, início"><img src="img/logo.webp" alt="TALYO AI" width="520" height="143"></a>
+    </div>
+  </header>
+  <main class="pronto">
+    <div class="caixa">
+      <section class="cartao" id="ok">
+        <div class="selo-ok" aria-hidden="true">✓</div>
+        <h1>Provador instalado!</h1>
+        <p>Sua loja já tem <b>30 provas grátis</b> para testar.</p>
+        <ol>
+          <li>Abra uma página de roupa da sua loja.</li>
+          <li>O botão <b>“Provar em mim”</b> aparece abaixo do “Comprar”, com as cores da sua loja.</li>
+          <li>Faça uma prova com uma foto sua e veja como suas clientes vão ver.</li>
+        </ol>
+        <p>Dúvidas ou quer ajustar algo? Fale com a gente.</p>
+        <a class="botao" data-wa="Olá! Instalei o TALYO AI na minha loja Nuvemshop." href="#">Falar no WhatsApp</a>
+      </section>
+      <section class="cartao erro" id="erro" hidden>
+        <div class="selo-ok" aria-hidden="true">!</div>
+        <h1>A instalação não terminou</h1>
+        <p>Algo deu errado ao conectar com a sua loja. Tente instalar de novo pela loja de aplicativos da Nuvemshop, ou fale com a gente que resolvemos para você.</p>
+        <a class="botao" data-wa="Olá! Tentei instalar o TALYO AI na Nuvemshop e não terminou." href="#">Falar no WhatsApp</a>
+      </section>
+    </div>
+  </main>
+  <script>
+    if (new URLSearchParams(location.search).has('erro')) {
+      document.getElementById('ok').hidden = true;
+      document.getElementById('erro').hidden = false;
+    }
+    for (const a of document.querySelectorAll('[data-wa]')) {
+      a.href = 'https://wa.me/5511916776355?text=' + encodeURIComponent(a.dataset.wa);
+      a.target = '_blank';
+      a.rel = 'noopener';
+    }
+  </script>
+</body>
+</html>
