@@ -5,5 +5,8 @@
   {"id": "bermuda-cargo-preta", "nome": "Bermuda Futwear cargo preta", "imagem": "/roupas/bermuda-cargo-preta.png", "tipo": "lower", "fotoPeca": "flat-lay", "preco": 79.9},
   {"id": "camiseta-lisa", "nome": "Camiseta branca lisa", "imagem": "/roupas/camiseta-lisa.png", "tipo": "upper", "preco": 89.9},
   {"id": "camiseta-estampada", "nome": "Camiseta listrada com bolinhas", "imagem": "/roupas/camiseta-estampada.png", "tipo": "upper", "preco": 109.9},
-  {"id": "regata-justa", "nome": "Regata canelada justa", "imagem": "/roupas/regata-justa.png", "tipo": "upper", "preco": 69.9}
+  {"id": "regata-justa", "nome": "Regata canelada justa", "imagem": "/roupas/regata-justa.png", "tipo": "upper", "preco": 69.9},
+  {"id": "demo-camisa-listrada", "nome": "Camisa de futebol listrada verde e branca", "imagem": "/roupas/demo-camisa-listrada.jpg", "tipo": "upper", "fotoPeca": "flat-lay", "demo": true},
+  {"id": "demo-vestido-terracota", "nome": "Vestido midi transpassado terracota floral", "imagem": "/roupas/demo-vestido-terracota.jpg", "tipo": "overall", "fotoPeca": "flat-lay", "demo": true},
+  {"id": "demo-jaqueta-jeans", "nome": "Jaqueta jeans clássica", "imagem": "/roupas/demo-jaqueta-jeans.jpg", "tipo": "upper", "fotoPeca": "flat-lay", "demo": true}
 ]

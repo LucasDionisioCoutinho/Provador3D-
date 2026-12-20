@@ -1,5 +1,6 @@
 # Configuração do Render (render.com): New > Blueprint > escolha este repositório.
-# As variáveis com "sync: false" são preenchidas no painel (nunca no código): FAL_KEY e LOJAS.
+# As variáveis com "sync: false" são preenchidas no painel (nunca no código): FAL_KEY, LOJAS,
+# AVISO_URL e TURNSTILE_SECRET (as duas últimas são opcionais).
 services:
   - type: web
     name: talyo-provador
@@ -34,3 +35,36 @@ services:
         value: "5"
       - key: LIMITE_DIARIO_IP
         value: "30"
+      # Demonstração do site: de onde pode ser chamada, provas por pessoa, por IP e teto do dia.
+      - key: DEMO_ORIGENS
+        value: talyoai.com.br,talyo-site.onrender.com
+      - key: DEMO_LIMITE
+        value: "2"
+      - key: DEMO_LIMITE_IP
+        value: "4"
+      - key: DEMO_TETO_DIA
+        value: "40"
+      - key: TURNSTILE_SECRET
+        sync: false
+      - key: AVISO_URL
+        sync: false
+
+  # Site de apresentação (talyoai.com.br): só arquivos estáticos. Site estático é grátis no
+  # Render e não gasta as horas do plano free.
+  - type: web
+    name: talyo-site
+    runtime: static
+    rootDir: site
+    buildCommand: echo "site estático, sem build"
+    staticPublishPath: .
+    autoDeploy: true
+    headers:
+      - path: /img/*
+        name: Cache-Control
+        value: public, max-age=604800
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin

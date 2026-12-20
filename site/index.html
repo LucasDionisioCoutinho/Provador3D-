@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>TALYO AI · Provador virtual com IA para lojas Nuvemshop</title>
+  <meta name="description" content="Provador virtual com IA para lojas de roupa na Nuvemshop. Sua cliente envia uma foto e vê a peça vestida nela em cerca de 15 segundos. Teste grátis com 30 provas.">
+  <meta name="theme-color" content="#161311">
+  <link rel="canonical" href="https://talyoai.com.br/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:title" content="TALYO AI · Prove antes de comprar">
+  <meta property="og:description" content="Provador virtual com IA para lojas Nuvemshop: a cliente vê a roupa vestida nela antes de comprar.">
+  <meta property="og:image" content="https://talyoai.com.br/img/compartilhar.jpg">
+  <meta property="og:url" content="https://talyoai.com.br/">
+  <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700&display=swap">
+  <link rel="stylesheet" href="estilo.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+
+  <header class="topo">
+    <div class="caixa topo-linha">
+      <a class="marca" href="#" aria-label="TALYO AI, início">
+        <img src="img/logo.webp" alt="TALYO AI" width="520" height="143">
+      </a>
+      <nav class="menu" aria-label="Seções">
+        <a href="#demo">Demonstração</a>
+        <a href="#como">Como funciona</a>
+        <a href="#planos">Planos</a>
+        <a href="#duvidas">Dúvidas</a>
+      </nav>
+      <a class="botao botao-pequeno" data-wa="Olá! Quero testar o TALYO AI grátis na minha loja." href="#">Testar grátis</a>
+    </div>
+  </header>
+
+  <main id="conteudo">
+    <!-- Abertura -->
+    <section class="abertura">
+      <div class="caixa abertura-grade">
+        <div class="abertura-texto">
+          <p class="selo">Provador virtual com IA · Nuvemshop</p>
+          <h1>Sua cliente veste a peça <span class="destaque">antes de comprar.</span></h1>
+          <p class="lead">Ela envia uma foto e, em cerca de 15 segundos, vê a roupa da sua loja vestida nela. Mais confiança para comprar, menos troca por “não ficou como eu imaginava”.</p>
+          <div class="acoes">
+            <a class="botao" href="#demo">Testar a demonstração</a>
+            <a class="botao botao-contorno" data-wa="Olá! Quero saber mais sobre o TALYO AI." href="#">
+              <svg class="icone" aria-hidden="true"><use href="#i-whats"/></svg>Falar no WhatsApp
+            </a>
+          </div>
+          <p class="nota">30 provas grátis para sua loja · sem cartão · instala em minutos</p>
+        </div>
+
+        <figure class="comparar" aria-label="Antes e depois: foto da cliente e a mesma foto com a camisa da loja">
+          <img class="comparar-antes" src="img/modelo-homem.webp" alt="Homem de camiseta cinza, de corpo inteiro" width="720" height="960" fetchpriority="high">
+          <img class="comparar-depois" src="img/resultado-homem-camisa.webp" alt="O mesmo homem vestindo a camisa listrada verde e branca" width="720" height="960">
+          <span class="comparar-rotulo esq">Foto da cliente</span>
+          <span class="comparar-rotulo dir">Com a peça</span>
+          <span class="comparar-linha" aria-hidden="true"><span></span></span>
+          <input class="comparar-controle" type="range" min="0" max="100" value="50" aria-label="Arraste para comparar antes e depois">
+          <figcaption class="peca-flutuante">
+            <img src="img/peca-camisa.webp" alt="" width="480" height="480">
+            <span><small>Peça da loja</small>Camisa listrada</span>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Faixa de vantagens rápidas -->
+    <section class="faixa" aria-label="Destaques">
+      <ul class="caixa faixa-lista">
+        <li><svg class="icone" aria-hidden="true"><use href="#i-relogio"/></svg><span><b>~15 segundos</b> por prova</span></li>
+        <li><svg class="icone" aria-hidden="true"><use href="#i-loja"/></svg><span><b>Nuvemshop</b> em poucos minutos</span></li>
+        <li><svg class="icone" aria-hidden="true"><use href="#i-escudo"/></svg><span><b>Foto apagada</b> logo após a prova</span></li>
+        <li><svg class="icone" aria-hidden="true"><use href="#i-grafico"/></svg><span><b>Relatório</b> de uso todo mês</span></li>
+      </ul>
+    </section>
+
+    <!-- Demonstração ao vivo -->
+    <section class="demo" id="demo">
+      <div class="caixa">
+        <header class="titulo-secao claro">
+          <p class="sobre">Demonstração ao vivo</p>
+          <h2>Experimente agora</h2>
+          <p>Escolha uma peça e use a foto de exemplo ou uma foto sua. Sua foto não é guardada.</p>
+        </header>
+
+        <div class="demo-grade">
+          <div class="demo-painel">
+            <fieldset class="passo">
+              <legend><span class="num">1</span>Escolha a peça</legend>
+              <div class="pecas" role="radiogroup" aria-label="Peças">
+                <button type="button" class="peca" role="radio" aria-checked="true" data-peca="camisa">
+                  <img src="img/peca-camisa.webp" alt="" width="480" height="480" loading="lazy"><span>Camisa de time</span>
+                </button>
+                <button type="button" class="peca" role="radio" aria-checked="false" data-peca="vestido">
+                  <img src="img/peca-vestido.webp" alt="" width="480" height="480" loading="lazy"><span>Vestido midi</span>
+                </button>
+                <button type="button" class="peca" role="radio" aria-checked="false" data-peca="jaqueta">
+                  <img src="img/peca-jaqueta.webp" alt="" width="480" height="480" loading="lazy"><span>Jaqueta jeans</span>
+                </button>
+              </div>
+            </fieldset>
+
+            <fieldset class="passo">
+              <legend><span class="num">2</span>Escolha a foto</legend>
+              <div class="fontes" role="radiogroup" aria-label="Foto">
+                <button type="button" class="fonte" role="radio" aria-checked="true" data-fonte="exemplo">
+                  <svg class="icone" aria-hidden="true"><use href="#i-pessoa"/></svg>
+                  <span><b>Foto de exemplo</b><small>Resultado na hora</small></span>
+                </button>
+                <button type="button" class="fonte" role="radio" aria-checked="false" data-fonte="minha">
+                  <svg class="icone" aria-hidden="true"><use href="#i-camera"/></svg>
+                  <span><b>Minha foto</b><small id="restantes">2 provas grátis por dia</small></span>
+                </button>
+              </div>
+
+              <div class="minha-foto" hidden>
+                <label class="enviar">
+                  <input id="arquivo" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif">
+                  <svg class="icone" aria-hidden="true"><use href="#i-upload"/></svg>
+                  <span id="arquivo-nome">Enviar ou tirar foto</span>
+                </label>
+                <p class="dica">De frente, corpo inteiro ou do quadril para cima, em lugar claro.</p>
+                <label class="aceite">
+                  <input id="aceite" type="checkbox">
+                  <span>A foto é minha e concordo que ela seja usada só para gerar esta prova. Ela é apagada em seguida. <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a></span>
+                </label>
+                <div id="captcha" class="captcha"></div>
+              </div>
+            </fieldset>
+
+            <button type="button" class="botao botao-grande" id="provar">Provar agora</button>
+            <p class="aviso" id="aviso" role="alert" hidden></p>
+          </div>
+
+          <div class="demo-palco">
+            <div class="palco" id="palco" data-estado="foto">
+              <img id="palco-img" src="img/modelo-homem.webp" alt="Foto de exemplo: homem de camiseta cinza" width="720" height="960">
+              <span class="palco-luz" aria-hidden="true"></span>
+              <span class="canto c1" aria-hidden="true"></span><span class="canto c2" aria-hidden="true"></span>
+              <span class="canto c3" aria-hidden="true"></span><span class="canto c4" aria-hidden="true"></span>
+              <span class="palco-etiqueta" id="palco-etiqueta">Sua foto</span>
+            </div>
+            <p class="status" id="status" aria-live="polite"></p>
+            <div class="alternar" id="alternar" role="group" aria-label="Comparar" hidden>
+              <button type="button" data-vista="foto" aria-pressed="false">Ver sua foto</button>
+              <button type="button" data-vista="resultado" aria-pressed="true">Ver resultado</button>
+            </div>
+            <div class="depois-acoes" id="depois-acoes" hidden>
+              <a class="botao" data-wa="Olá! Testei a demonstração do TALYO AI e quero o provador na minha loja." href="#">
+                <svg class="icone" aria-hidden="true"><use href="#i-whats"/></svg>Quero na minha loja
+              </a>
+              <button type="button" class="botao botao-fantasma" id="outra">Provar outra peça</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Como funciona -->
+    <section class="secao" id="como">
+      <div class="caixa">
+        <header class="titulo-secao">
+          <p class="sobre">Como funciona</p>
+          <h2>Três passos, sem complicação</h2>
+        </header>
+        <ol class="passos">
+          <li>
+            <span class="passo-num">1</span>
+            <h3>Instale em minutos</h3>
+            <p>Uma linha de código na sua Nuvemshop, ou a gente instala para você. O botão “Provar” aparece nas páginas de roupa, com as cores da sua loja.</p>
+          </li>
+          <li>
+            <span class="passo-num">2</span>
+            <h3>A cliente prova</h3>
+            <p>Ela envia uma foto e a IA veste a peça nela, mantendo rosto, corpo, calçado e cenário da foto.</p>
+          </li>
+          <li>
+            <span class="passo-num">3</span>
+            <h3>Compra com confiança</h3>
+            <p>Ela vê como fica antes de comprar. Você acompanha quantas provas e compras vieram do provador.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- Vantagens -->
+    <section class="secao secao-creme" id="vantagens">
+      <div class="caixa">
+        <header class="titulo-secao">
+          <p class="sobre">Para a sua loja</p>
+          <h2>Feito para quem vende moda online</h2>
+        </header>
+        <ul class="cartoes">
+          <li><svg class="icone" aria-hidden="true"><use href="#i-loja"/></svg><h3>Usa as fotos que você já tem</h3><p>Da modelo vestindo ou da peça no fundo liso. Não precisa fotografar nada de novo.</p></li>
+          <li><svg class="icone" aria-hidden="true"><use href="#i-pincel"/></svg><h3>Com a cara da sua loja</h3><p>O botão e a janela copiam as cores e as fontes do seu site.</p></li>
+          <li><svg class="icone" aria-hidden="true"><use href="#i-escudo"/></svg><h3>Privacidade de verdade</h3><p>A foto da cliente é usada só para gerar a prova e apagada em seguida. Nada fica guardado.</p></li>
+          <li><svg class="icone" aria-hidden="true"><use href="#i-celular"/></svg><h3>Pensado para o celular</h3><p>Onde a sua cliente compra. Tira a foto na hora ou escolhe da galeria.</p></li>
+          <li><svg class="icone" aria-hidden="true"><use href="#i-grafico"/></svg><h3>Relatório todo mês</h3><p>Quantas vezes o botão apareceu, quantas provas, as peças mais provadas e as compras depois da prova.</p></li>
+          <li><svg class="icone" aria-hidden="true"><use href="#i-pix"/></svg><h3>Em reais, sem fidelidade</h3><p>Plano mensal pago por Pix. Cancele quando quiser.</p></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Planos -->
+    <section class="secao" id="planos">
+      <div class="caixa">
+        <header class="titulo-secao">
+          <p class="sobre">Planos</p>
+          <h2>Comece grátis, assine quando gostar</h2>
+        </header>
+
+        <div class="teste-gratis">
+          <svg class="icone" aria-hidden="true"><use href="#i-presente"/></svg>
+          <div>
+            <h3>Teste grátis com 30 provas</h3>
+            <p>Sem cartão e sem compromisso. A gente instala, acompanha o seu teste e ajuda você a escolher o plano.</p>
+          </div>
+          <a class="botao" data-wa="Olá! Quero o teste grátis de 30 provas do TALYO AI." href="#">Quero testar</a>
+        </div>
+
+        <ul class="planos">
+          <li class="plano">
+            <h3>Start</h3>
+            <p class="plano-para">Para começar</p>
+            <p class="preco"><small>R$</small>99<small>/mês</small></p>
+            <p class="provas"><b>80 provas</b> por mês</p>
+            <p class="por-prova">≈ R$ 1,24 por prova</p>
+            <a class="botao botao-contorno" data-wa="Olá! Quero assinar o plano Start (R$ 99/mês) do TALYO AI." href="#">Assinar</a>
+          </li>
+          <li class="plano plano-destaque">
+            <span class="fita">Mais indicado</span>
+            <h3>Essencial</h3>
+            <p class="plano-para">Lojas com vendas todo dia</p>
+            <p class="preco"><small>R$</small>199<span class="centavos">,90</span><small>/mês</small></p>
+            <p class="provas"><b>200 provas</b> por mês</p>
+            <p class="por-prova">≈ R$ 1,00 por prova</p>
+            <a class="botao" data-wa="Olá! Quero assinar o plano Essencial (R$ 199,90/mês) do TALYO AI." href="#">Assinar</a>
+          </li>
+          <li class="plano">
+            <h3>Profissional</h3>
+            <p class="plano-para">Lojas em crescimento</p>
+            <p class="preco"><small>R$</small>449<span class="centavos">,90</span><small>/mês</small></p>
+            <p class="provas"><b>500 provas</b> por mês</p>
+            <p class="por-prova">≈ R$ 0,90 por prova</p>
+            <a class="botao botao-contorno" data-wa="Olá! Quero assinar o plano Profissional (R$ 449,90/mês) do TALYO AI." href="#">Assinar</a>
+          </li>
+          <li class="plano">
+            <h3>Avançado</h3>
+            <p class="plano-para">Grandes volumes</p>
+            <p class="preco"><small>R$</small>1.149<span class="centavos">,90</span><small>/mês</small></p>
+            <p class="provas"><b>1.500 provas</b> por mês</p>
+            <p class="por-prova">≈ R$ 0,77 por prova</p>
+            <a class="botao botao-contorno" data-wa="Olá! Quero assinar o plano Avançado (R$ 1.149,90/mês) do TALYO AI." href="#">Assinar</a>
+          </li>
+        </ul>
+
+        <div class="inclui">
+          <h3>Todos os planos incluem</h3>
+          <ul>
+            <li>Provador em todas as peças de roupa da loja</li>
+            <li>Botão com o visual do seu site</li>
+            <li>Instalação feita por nós</li>
+            <li>Relatório de uso todo mês</li>
+            <li>Suporte pelo WhatsApp</li>
+            <li>Prova que falha não conta</li>
+          </ul>
+          <p>Passou do limite do mês? O botão sai do site até o mês virar, ou, se você preferir, ele continua e cada prova extra custa R$ 1,50.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dúvidas -->
+    <section class="secao secao-creme" id="duvidas">
+      <div class="caixa caixa-estreita">
+        <header class="titulo-secao">
+          <p class="sobre">Dúvidas</p>
+          <h2>Perguntas frequentes</h2>
+        </header>
+        <div class="faq">
+          <details>
+            <summary>O que conta como uma prova?</summary>
+            <p>Cada imagem entregue para a cliente. Se a prova falhar ou se o sistema precisar refazer a imagem, ela não conta no seu plano.</p>
+          </details>
+          <details>
+            <summary>Funciona em qual plataforma?</summary>
+            <p>Hoje, em lojas Nuvemshop. Usa outra plataforma? Fale com a gente no WhatsApp.</p>
+          </details>
+          <details>
+            <summary>A foto da cliente fica guardada?</summary>
+            <p>Não. A foto é usada só para gerar a prova e apagada da memória logo em seguida. Não guardamos fotos nem dados que identifiquem a cliente. O relatório da loja traz só números.</p>
+          </details>
+          <details>
+            <summary>Quais peças podem ser provadas?</summary>
+            <p>Roupas em geral: camisetas, camisas de time, blusas, vestidos, calças, shorts, saias e jaquetas. Calçados, acessórios e peças infantis ficam de fora: nessas páginas o botão não aparece.</p>
+          </details>
+          <details>
+            <summary>Quanto tempo leva cada prova?</summary>
+            <p>Cerca de 15 segundos. Enquanto isso, a cliente acompanha uma animação na própria foto.</p>
+          </details>
+          <details>
+            <summary>Preciso trocar as fotos dos meus produtos?</summary>
+            <p>Não. O provador usa as fotos que já estão na sua loja: da modelo vestindo a peça ou da peça sozinha em fundo liso.</p>
+          </details>
+          <details>
+            <summary>E se as provas do mês acabarem?</summary>
+            <p>Você escolhe: o botão sai do site até o mês virar, ou continua funcionando e cada prova extra custa R$ 1,50.</p>
+          </details>
+          <details>
+            <summary>Tem fidelidade? Como pago?</summary>
+            <p>Não tem fidelidade. O plano é mensal, em reais, pago por Pix, e você pode cancelar quando quiser.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- Chamada final -->
+    <section class="chamada">
+      <div class="caixa chamada-linha">
+        <div>
+          <h2>Deixe sua cliente provar antes de comprar</h2>
+          <p>Comece com 30 provas grátis. A gente instala para você.</p>
+        </div>
+        <a class="botao botao-claro" data-wa="Olá! Quero o TALYO AI na minha loja." href="#">
+          <svg class="icone" aria-hidden="true"><use href="#i-whats"/></svg>Falar no WhatsApp
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <div class="caixa rodape-grade">
+      <div>
+        <img src="img/logo-escuro.webp" alt="TALYO AI" width="520" height="143" loading="lazy" class="rodape-logo">
+        <p>Provador virtual com IA para lojas de moda.</p>
+      </div>
+      <ul class="rodape-links">
+        <li><a data-wa="Olá! Vim pelo site do TALYO AI." href="#">WhatsApp (11) 91677-6355</a></li>
+        <li><a href="mailto:contatotalyoai@gmail.com">contatotalyoai@gmail.com</a></li>
+        <li><a href="privacidade.html">Privacidade</a></li>
+      </ul>
+    </div>
+    <p class="caixa rodape-final">© 2026 TALYO AI · As pessoas e peças da demonstração foram criadas por IA.</p>
+  </footer>
+
+  <a class="whats-flutuante" data-wa="Olá! Vim pelo site do TALYO AI." href="#" aria-label="Falar no WhatsApp">
+    <svg aria-hidden="true"><use href="#i-whats"/></svg>
+  </a>
+
+  <!-- Ícones -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-whats" viewBox="0 0 24 24"><path fill="currentColor" d="M12.04 2a9.9 9.9 0 0 0-8.5 14.98L2 22l5.17-1.5A9.93 9.93 0 1 0 12.04 2Zm0 18.1a8.2 8.2 0 0 1-4.2-1.16l-.3-.18-3.07.9.92-3-.2-.31a8.2 8.2 0 1 1 6.85 3.75Zm4.5-6.13c-.25-.12-1.46-.72-1.69-.8-.23-.09-.39-.13-.56.12-.16.25-.64.8-.78.96-.15.17-.29.19-.54.06a6.7 6.7 0 0 1-3.32-2.9c-.25-.43.25-.4.72-1.33.08-.16.04-.3-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.4-.41-.56-.42h-.47a.9.9 0 0 0-.65.3 2.73 2.73 0 0 0-.85 2.03 4.74 4.74 0 0 0 1 2.52 10.85 10.85 0 0 0 4.15 3.67c1.55.67 2.15.73 2.93.61.47-.07 1.46-.6 1.66-1.17.2-.58.2-1.07.14-1.17-.06-.11-.22-.17-.47-.3Z"/></symbol>
+      <symbol id="i-relogio" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></g></symbol>
+      <symbol id="i-loja" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 9h16l-1-5H5L4 9Z"/><path d="M5 9v11h14V9"/><path d="M10 20v-6h4v6"/></g></symbol>
+      <symbol id="i-escudo" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></g></symbol>
+      <symbol id="i-grafico" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20h16"/><path d="M7 16v-4M12 16V8M17 16v-7"/></g></symbol>
+      <symbol id="i-pessoa" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="7" r="3.5"/><path d="M5 21c.5-4 3.2-6.5 7-6.5s6.5 2.5 7 6.5"/></g></symbol>
+      <symbol id="i-camera" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 8h3.5L9 5.5h6L16.5 8H20v11H4V8Z"/><circle cx="12" cy="13" r="3.5"/></g></symbol>
+      <symbol id="i-upload" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v4h16v-4"/></g></symbol>
+      <symbol id="i-pincel" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.9 1.4-1.9-.5-1.2.3-2.1 1.5-2.1H17a4 4 0 0 0 4-4c0-5.5-4-10-9-10Z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10.5" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/></g></symbol>
+      <symbol id="i-celular" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M11 18.5h2"/></g></symbol>
+      <symbol id="i-pix" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 3 9 9-9 9-9-9 9-9Z"/><path d="m8 12 4-4 4 4-4 4-4-4Z"/></g></symbol>
+      <symbol id="i-presente" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 11h16v10H4zM3 7h18v4H3zM12 7v14"/><path d="M12 7c-1.5-3-5-3.5-5-1.5S10 7 12 7Zm0 0c1.5-3 5-3.5 5-1.5S14 7 12 7Z"/></g></symbol>
+    </defs>
+  </svg>
+</body>
+</html>

@@ -69,7 +69,7 @@ Cada loja é cadastrada no servidor com um código, os domínios do site e o pla
 
 ```bash
 cd mvp/server
-npm run lojas -- criar minha-loja --nome "Minha Loja" --dominios minhaloja.com.br --plano piloto
+npm run lojas -- criar minha-loja --nome "Minha Loja" --dominios minhaloja.com.br --plano teste
 npm run lojas -- listar
 npm run lojas -- relatorio minha-loja            # mês atual; ou relatorio minha-loja 2026-12
 npm run lojas -- plano minha-loja essencial      # trocar de plano
@@ -80,11 +80,15 @@ npm run lojas -- desativar minha-loja            # ou ativar
 
 | Plano | Provas no mês | Preço |
 |---|---|---|
-| `piloto` | 150 | grátis (lojas em teste) |
-| `essencial` | 150 | R$ 199,90 |
+| `teste` | 30 | grátis (teste do site) |
+| `piloto` | 150 | grátis (piloto combinado, 30 dias) |
+| `start` | 80 | R$ 99 |
+| `essencial` | 200 | R$ 199,90 |
 | `profissional` | 500 | R$ 449,90 |
 | `avancado` | 1.500 | R$ 1.149,90 |
 | prova extra | — | R$ 1,50 |
+
+**Avisos para você:** quando uma loja do `teste` (ou `piloto`) chega a 50% e a 100% das provas, e uma loja paga a 80% e a 100%, o servidor manda um aviso para `AVISO_URL` (ex.: um tópico do [ntfy.sh](https://ntfy.sh), grátis: instale o app ntfy no celular e inscreva-se no mesmo tópico). Sem `AVISO_URL`, o aviso só aparece no log.
 
 O mês vira no horário de Brasília. Prova que falha não conta. O relatório mostra páginas com o botão, quantas abriram o provador, provas entregues, quantas clicaram em Comprar depois de provar, as peças mais provadas e o valor do mês. O banco guarda só contadores por dia, nada da cliente. Ele fica em `server/dados/talyo.db` (fora do git; outro caminho com `BANCO=`). **Faça backup desse arquivo**: é ele que diz quanto cobrar.
 
@@ -98,6 +102,15 @@ O arquivo `render.yaml` na raiz do repositório já descreve o serviço. No rend
 - `LOJAS`: a lista das lojas (JSON). Para incluir, mudar de plano ou desativar uma loja, edite a variável: o servidor reinicia e aplica.
 
 Cada commit no branch publicado vira atualização no ar. O plano grátis do Render desliga depois de 15 min sem uso (volta em ~1 min) e não tem disco: o banco some ao reiniciar. As lojas voltam pela variável `LOJAS`, mas a contagem de provas do mês zera. Antes da primeira loja pagante, troque para o plano Starter e adicione um disco (`BANCO=/var/data/talyo.db`), para a contagem que vira cobrança não se perder.
+
+## Site de apresentação (talyoai.com.br)
+
+Fica em `site/` na raiz do repositório: HTML, CSS e JS puros, sem build. O `render.yaml` publica como site estático (`talyo-site`, grátis). Para ver no computador, abra com qualquer servidor de arquivos (ex.: `npx serve site`) com a API rodando em `localhost:3001`.
+
+A demonstração ao vivo tem duas opções:
+
+- **Foto de exemplo:** mostra provas já prontas (`site/img/resultado-*.webp`), sem gastar nada. As pessoas e as peças foram criadas por IA.
+- **Foto da pessoa:** chama `POST /api/demo/provar`, que só aceita as peças marcadas `"demo": true` no `catalogo.json` e só vem dos domínios em `DEMO_ORIGENS`. Limites: `DEMO_LIMITE` por pessoa e `DEMO_LIMITE_IP` por IP no dia, e `DEMO_TETO_DIA` somando todo mundo (quem paga é a TALYO; ao bater o teto, chega um aviso). Com `TURNSTILE_SECRET` (Cloudflare Turnstile, grátis), exige o "não sou um robô"; a chave pública vai em `TURNSTILE_SITEKEY`, no topo de `site/app.js`.
 
 ## Colocar no site da loja
 

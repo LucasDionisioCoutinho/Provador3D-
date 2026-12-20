@@ -13,6 +13,8 @@ import { criarFila, FilaCheia } from './fila.js';
 import { baixarRoupa, urlPermitida, tipoValido, ErroRoupa } from './roupaExterna.js';
 import { fundoMudou } from './conferirFundo.js';
 import { abrirBanco, origemDaLoja } from './lojas.js';
+import { conferirAviso, enviarAviso } from './avisos.js';
+import { ehHumano } from './humano.js';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLICO = path.join(RAIZ, 'public');
@@ -53,6 +55,10 @@ export function criarApp(opcoes = {}) {
   // uma loja ativa, vinda do domínio dela. Sem isso (desenvolvimento), a demonstração funciona solta.
   const lojas = opcoes.lojas || abrirBanco(opcoes.banco);
   const exigirLoja = opcoes.exigirLoja ?? process.env.EXIGIR_LOJA === '1';
+  // Demonstração do site da TALYO: só peças do catálogo marcadas "demo", só a partir do site.
+  const siteDemo = { dominios: (opcoes.demoOrigens ?? process.env.DEMO_ORIGENS ?? 'talyoai.com.br').split(',').map((d) => d.trim()).filter(Boolean) };
+  const origemDemo = (origem) => origemDaLoja(siteDemo, origem)
+    || (!exigirLoja && (!origem || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origem)));
 
   /**
    * Descobre a loja do pedido (cabeçalho X-Loja, ?loja= ou campo "loja") e confere se o pedido
@@ -89,11 +95,18 @@ export function criarApp(opcoes = {}) {
     next();
   });
 
-  app.get('/api/catalogo', (req, res) => res.json(catalogo.map(({ id, nome, imagem, tipo, preco }) => ({ id, nome, imagem, tipo, preco }))));
+  app.get('/api/catalogo', (req, res) => res.json(catalogo.filter((r) => !r.demo).map(({ id, nome, imagem, tipo, preco }) => ({ id, nome, imagem, tipo, preco }))));
   app.get('/api/saude', (req, res) => res.json({ ok: true, motor: motor.nome, reserva: motorReserva?.nome || null, provedor: [...new Set([motor, motorReserva].filter(Boolean).map((m) => m.provedor))].join(' e '), fila: fila.tamanho, rodando: fila.ocupados }));
   app.get('/api/limite', (req, res) => {
     const { loja } = lojaDoPedido(req);
     res.json({ restantes: limite.restantes(limite.chaves(req, loja?.id)), porDia: limite.LIMITES.POR_VISITANTE });
+  });
+
+  // A demonstração do site pergunta quantas provas a pessoa ainda tem hoje.
+  app.get('/api/demo', (req, res) => {
+    if (!origemDemo(req.get('Origin'))) return res.status(403).json({ erro: 'loja' });
+    const k = limite.chaves(req, 'demo', limite.LIMITES_DEMO);
+    res.json({ restantes: limite.restantes(k), porDia: limite.LIMITES_DEMO.POR_VISITANTE, motivo: limite.motivo(k) });
   });
 
   // O widget pergunta se mostra o botão: loja ativa, no site certo e com provas no mês.
@@ -133,7 +146,8 @@ export function criarApp(opcoes = {}) {
     return cacheRoupas.get(item.id);
   }
 
-  app.post('/api/provar', receberFoto, async (req, res) => {
+  app.post(['/api/provar', '/api/demo/provar'], receberFoto, async (req, res) => {
+    const demo = req.path === '/api/demo/provar';
     const inicio = Date.now();
     const id = crypto.randomUUID().slice(0, 8);
     let k = limite.chaves(req);
@@ -146,14 +160,23 @@ export function criarApp(opcoes = {}) {
 
     try {
       // A peça vem do catálogo (id) ou direto da página da loja (URL da foto + tipo).
-      const externa = !!req.body?.roupaUrl;
-      const item = externa
+      const externa = !demo && !!req.body?.roupaUrl;
+      const item = demo
+        ? catalogo.find((r) => r.demo && r.id === req.body?.roupa)
+        : externa
         ? (urlPermitida(req.body.roupaUrl) && tipoValido(req.body.tipo) ? { id: 'loja', tipo: req.body.tipo, fotoPeca: 'auto', nome: String(req.body.nome || '').slice(0, 200) } : null)
         : catalogo.find((r) => r.id === req.body?.roupa);
       if (!item) return responder(400, { erro: 'roupa', mensagem: externa ? 'Esta peça não pode ser provada aqui.' : 'Escolha uma peça do catálogo.' });
       nomePeca = item.nome || item.id;
 
-      const r = lojaDoPedido(req, req.body?.loja);
+      if (demo) {
+        if (!origemDemo(req.get('Origin'))) return responder(403, { erro: 'loja', mensagem: 'A demonstração só funciona no site da TALYO AI.' });
+        k = limite.chaves(req, 'demo', limite.LIMITES_DEMO);
+        if (limite.motivo(k)) return responder(429, { erro: 'limite', mensagem: mensagemDemo(k) });
+        if (!await ehHumano(req.body?.cf, req.ip))
+          return responder(403, { erro: 'captcha', mensagem: 'Confirme que você não é um robô e tente de novo.' });
+      }
+      const r = demo ? { loja: null } : lojaDoPedido(req, req.body?.loja);
       if (r.erro) return responder(...r.erro);
       loja = r.loja;
       if (loja) {
@@ -173,7 +196,7 @@ export function criarApp(opcoes = {}) {
       if (recorte) roupa = await recortar(roupa, recorte);
 
       if (!limite.reservar(k))
-        return responder(429, { erro: 'limite', mensagem: `Você já fez ${limite.LIMITES.POR_VISITANTE} provas hoje. Volte amanhã para provar mais!` });
+        return responder(429, { erro: 'limite', mensagem: demo ? mensagemDemo(k) : `Você já fez ${limite.LIMITES.POR_VISITANTE} provas hoje. Volte amanhã para provar mais!` });
       reservou = true;
 
       const ctrl = new AbortController();
@@ -208,7 +231,11 @@ export function criarApp(opcoes = {}) {
       }
 
       pronta = await sharp(pronta).jpeg({ quality: 90 }).toBuffer();
-      if (loja) lojas.registrar(loja.id, 'provou', nomePeca);
+      if (loja) {
+        lojas.registrar(loja.id, 'provou', nomePeca);
+        conferirAviso(loja, lojas.uso(loja));
+      }
+      if (demo && limite.motivo(k) === 'teto') enviarAviso(`A demonstração do site chegou ao teto de hoje (${limite.LIMITES_DEMO.TETO_DIA} provas).`, 'Demo do site');
       res.set({ 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store', 'X-Motor': usado.nome, 'X-Tempo-Ms': String(Date.now() - inicio), 'X-Provas-Restantes': String(limite.restantes(k)) });
       log(`[${id}] POST /api/provar 200 ${Date.now() - inicio}ms motor=${usado.nome}${recorte ? ' recorte=' + recorte.topo + ',' + recorte.base : ''}`);
       const enviada = pronta;
@@ -237,6 +264,12 @@ export function criarApp(opcoes = {}) {
       if (req.file) req.file.buffer = null;
     }
   });
+
+  function mensagemDemo(k) {
+    return limite.motivo(k) === 'teto'
+      ? 'A demonstração já foi muito usada hoje e fechou por hoje. Use a foto de exemplo ou fale com a gente no WhatsApp.'
+      : `Você já fez as ${k.lim.POR_VISITANTE} provas grátis de hoje. Para testar na sua loja, fale com a gente no WhatsApp.`;
+  }
 
   // Serve a página de demonstração já compilada, se existir.
   const site = path.join(RAIZ, '..', 'web', 'dist');

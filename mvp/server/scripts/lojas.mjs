@@ -33,7 +33,7 @@ try {
       break;
     }
     case 'criar':
-      mostrar(lojas.criar({ id, nome: opcao('nome'), dominios: opcao('dominios'), plano: opcao('plano') || 'essencial', extra: sim(opcao('extra')) }));
+      mostrar(lojas.criar({ id, nome: opcao('nome'), dominios: opcao('dominios'), plano: opcao('plano') || 'teste', extra: sim(opcao('extra')) }));
       console.log(`\nTag para o site da loja:\n<script src="https://SEU-SERVIDOR/widget/provador-widget.js" data-api="https://SEU-SERVIDOR" data-loja-id="${id}"></script>`);
       break;
     case 'plano': mostrar(lojas.atualizar(id, { plano: resto[0] })); break;

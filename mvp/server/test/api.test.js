@@ -6,6 +6,7 @@ import sharp from 'sharp';
 import { criarApp } from '../src/app.js';
 import { ErroMotor } from '../motores/erros.js';
 import { abrirBanco, lerLojasConfig } from '../src/lojas.js';
+import { LIMITES_DEMO } from '../src/limite.js';
 
 process.env.BANCO = ':memory:'; // testes nunca tocam o banco de verdade
 
@@ -324,13 +325,13 @@ test('lojas: limite do plano no mês; com "extra" continua e cobra a prova a mai
   const lojas = abrirBanco(':memory:');
   lojas.criar({ id: 'loja-a', nome: 'Loja A', dominios: 'loja-a.com.br', plano: 'essencial' });
   const agora = new Date();
-  for (let i = 0; i < 149; i++) lojas.registrar('loja-a', 'provou', 'Camiseta', agora); // plano Essencial = 150
+  for (let i = 0; i < 199; i++) lojas.registrar('loja-a', 'provou', 'Camiseta', agora); // plano Essencial = 200
   const base = await subirComLojas(lojas);
   const origem = 'https://loja-a.com.br';
 
   let saude = await (await fetch(`${base}/api/loja?loja=loja-a`, { headers: { Origin: origem } })).json();
   assert.deepEqual(saude, { nome: 'Loja A', disponivel: true });
-  assert.equal((await provarNaLoja(base, { loja: 'loja-a', origem })).status, 200, 'a 150ª prova passa');
+  assert.equal((await provarNaLoja(base, { loja: 'loja-a', origem })).status, 200, 'a 200ª prova passa');
   const cheia = await provarNaLoja(base, { loja: 'loja-a', origem });
   assert.equal(cheia.status, 429);
   assert.equal(cheia.corpo.erro, 'cota_loja');
@@ -340,7 +341,7 @@ test('lojas: limite do plano no mês; com "extra" continua e cobra a prova a mai
   lojas.atualizar('loja-a', { extra: true });
   assert.equal((await provarNaLoja(base, { loja: 'loja-a', origem })).status, 200, 'com extra, segue');
   const rel = lojas.relatorio(lojas.buscar('loja-a'));
-  assert.equal(rel.provou, 151);
+  assert.equal(rel.provou, 201);
   assert.deepEqual(rel.cobranca, { plano: 199.9, extras: 1, valorExtras: 1.5, total: 201.4 });
 });
 
@@ -393,4 +394,77 @@ test('lojas: a variável LOJAS cria as que faltam e atualiza as existentes, a ca
   assert.throws(() => lerLojasConfig('{loja'), /JSON/);
   assert.throws(() => lerLojasConfig('{"id":"x"}'), /lista/);
   assert.throws(() => lojas.sincronizar([{ id: 'loja-x', dominios: 'x.com.br', plano: 'inexistente' }]), /plano/);
+});
+
+test('teste grátis: 30 provas; aviso ao dono com metade usada e no fim, uma vez cada', async () => {
+  const lojas = abrirBanco(':memory:');
+  lojas.criar({ id: 'loja-t', nome: 'Loja T', dominios: 'loja-t.com.br', plano: 'teste' });
+  for (let i = 0; i < 14; i++) lojas.registrar('loja-t', 'provou', 'Camiseta');
+  const base = await subirComLojas(lojas);
+  const origem = 'https://loja-t.com.br';
+  const avisos = () => logs.filter((l) => l.includes('[aviso]') && l.includes('Loja T'));
+
+  assert.equal((await provarNaLoja(base, { loja: 'loja-t', origem })).status, 200);
+  assert.equal(avisos().length, 1);
+  assert.match(avisos()[0], /15 de 30 provas do mês \(50%\)/);
+  assert.equal((await provarNaLoja(base, { loja: 'loja-t', origem })).status, 200);
+  assert.equal(avisos().length, 1, 'a 16ª não avisa de novo');
+
+  for (let i = 0; i < 13; i++) lojas.registrar('loja-t', 'provou', 'Camiseta');
+  assert.equal((await provarNaLoja(base, { loja: 'loja-t', origem })).status, 200, 'a 30ª passa');
+  assert.equal(avisos().length, 2);
+  assert.match(avisos()[1], /usou as 30 provas do mês\. O botão saiu do site/);
+  assert.equal((await provarNaLoja(base, { loja: 'loja-t', origem })).status, 429, 'a 31ª não');
+});
+
+async function provarNaDemo(base, { roupa = 'demo-camisa-listrada', origem = 'https://talyoai.com.br', id, cf } = {}) {
+  const form = new FormData();
+  form.append('roupa', roupa);
+  if (cf) form.append('cf', cf);
+  form.append('foto', new Blob([await fotoBoa()], { type: 'image/jpeg' }), 'f.jpg');
+  const headers = { 'X-Visitante': id || `d${++visitante}` };
+  if (origem) headers.Origin = origem;
+  const r = await fetch(`${base}/api/demo/provar`, { method: 'POST', body: form, headers });
+  return { status: r.status, corpo: (r.headers.get('content-type') || '').includes('json') ? await r.json() : null };
+}
+
+test('demo do site: só do site da TALYO, só peças da demo, 2 por pessoa e teto do dia', async () => {
+  const salvo = { ...LIMITES_DEMO };
+  Object.assign(LIMITES_DEMO, { POR_IP: 100, TETO_DIA: 3 }); // os testes saem todos do mesmo IP
+  try {
+    const base = await subirComLojas(abrirBanco(':memory:'));
+    assert.equal((await provarNaDemo(base, { origem: 'https://outrosite.com.br' })).status, 403, 'outro site');
+    assert.equal((await provarNaDemo(base, { origem: '' })).status, 403, 'fora do navegador');
+    assert.equal((await provarNaDemo(base, { roupa: 'camiseta-lisa' })).status, 400, 'peça que não é da demo');
+    const catalogo = await (await fetch(`${base}/api/catalogo`)).json();
+    assert.ok(!catalogo.some((r) => r.id.startsWith('demo-')), 'peças da demo não aparecem no catálogo das lojas');
+
+    assert.equal((await provarNaDemo(base, { id: 'ana' })).status, 200);
+    assert.equal((await provarNaDemo(base, { id: 'ana', origem: 'https://www.talyoai.com.br', roupa: 'demo-vestido-terracota' })).status, 200, 'www. vale');
+    const terceira = await provarNaDemo(base, { id: 'ana' });
+    assert.equal(terceira.status, 429);
+    assert.match(terceira.corpo.mensagem, /2 provas grátis de hoje.*WhatsApp/);
+
+    assert.equal((await provarNaDemo(base, { id: 'bia' })).status, 200, 'a 3ª do dia (teto)');
+    const fechada = await provarNaDemo(base, { id: 'bia' });
+    assert.equal(fechada.status, 429);
+    assert.match(fechada.corpo.mensagem, /fechou por hoje/);
+    const info = await (await fetch(`${base}/api/demo`, { headers: { Origin: 'https://talyoai.com.br', 'X-Visitante': 'caio' } })).json();
+    assert.deepEqual(info, { restantes: 0, porDia: 2, motivo: 'teto' }, 'quem chega depois já sabe que fechou');
+    assert.ok(logs.some((l) => l.includes('[aviso]') && l.includes('teto de hoje')), 'o dono é avisado');
+  } finally {
+    Object.assign(LIMITES_DEMO, salvo);
+  }
+});
+
+test('demo do site: com TURNSTILE_SECRET, sem o "não sou um robô" é recusada (sem gastar prova)', async () => {
+  process.env.TURNSTILE_SECRET = 'segredo-de-teste';
+  try {
+    const base = await subirComLojas(abrirBanco(':memory:'));
+    const r = await provarNaDemo(base, { id: 'robo', roupa: 'demo-jaqueta-jeans' });
+    assert.equal(r.status, 403);
+    assert.equal(r.corpo.erro, 'captcha');
+  } finally {
+    delete process.env.TURNSTILE_SECRET;
+  }
 });
