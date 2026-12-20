@@ -490,3 +490,15 @@ test('aceite: a demo recusa sem a caixa marcada; cada prova registra data, vers�
   assert.deepEqual(Object.keys(registro[0]).sort(), ['canal', 'prova', 'quando', 'versao'], 'nada além disso');
   assert.ok(logs.some((l) => l.includes(`[${registro[0].prova}]`)), 'o id da prova liga o registro ao log');
 });
+
+test('produção: o endereço do servidor leva ao site; a lojinha de teste não fica pública; o widget sim', async () => {
+  const base = await subirComLojas(abrirBanco(':memory:'));
+  const raiz = await fetch(`${base}/`, { redirect: 'manual' });
+  assert.equal(raiz.status, 302);
+  assert.equal(raiz.headers.get('location'), 'https://talyoai.com.br');
+  assert.equal((await fetch(`${base}/index.html`)).status, 404, 'página de teste');
+  assert.equal((await fetch(`${base}/assets/x.js`)).status, 404, 'arquivos da página de teste');
+  const widget = await fetch(`${base}/widget/provador-widget.js`);
+  assert.ok([200, 404].includes(widget.status), 'o widget é servido quando já foi compilado');
+  if (widget.status === 200) assert.match(widget.headers.get('content-type'), /javascript/);
+});

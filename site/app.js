@@ -3,8 +3,8 @@
 // Testando no computador ou no celular pela rede de casa (localhost, 192.168.x.x…): usa o
 // servidor da própria máquina e a chave de teste da Cloudflare (sempre aprova). No ar: o do Render.
 const LOCAL = /^(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)$/.test(location.hostname);
-// Servidor do provador. Pode trocar para https://api.talyoai.com.br quando o domínio estiver ativo.
-const API = LOCAL ? `http://${location.hostname}:3001` : 'https://talyo-provador.onrender.com';
+// Servidor do provador (no Render; https://talyo-provador.onrender.com também funciona).
+const API = LOCAL ? `http://${location.hostname}:3001` : 'https://api.talyoai.com.br';
 // Chave pública do Cloudflare Turnstile ("não sou um robô"); a secreta fica só no servidor (TURNSTILE_SECRET).
 const TURNSTILE_SITEKEY = LOCAL ? '1x00000000000000000000AA' : '0x4AAAAAAG4TTlFFebSECwYH';
 const WHATSAPP = '5511916776355';

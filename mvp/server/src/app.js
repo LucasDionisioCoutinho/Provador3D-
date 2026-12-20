@@ -280,9 +280,16 @@ export function criarApp(opcoes = {}) {
       : `Você já fez as ${k.lim.POR_VISITANTE} provas grátis de hoje. Para testar na sua loja, fale com a gente no WhatsApp.`;
   }
 
-  // Serve a página de demonstração já compilada, se existir.
-  const site = path.join(RAIZ, '..', 'web', 'dist');
-  if (fs.existsSync(site)) app.use(express.static(site));
+  // Arquivos do widget já compilados (web/dist). Em produção (EXIGIR_LOJA=1), só o que as lojas
+  // usam: o widget e o modelo que analisa a foto da peça. A lojinha de teste do desenvolvimento
+  // (index.html, com fotos de produtos de lojas) não fica pública: quem abre o endereço vai para o site.
+  const compilado = path.join(RAIZ, '..', 'web', 'dist');
+  if (exigirLoja) {
+    for (const pasta of ['widget', 'mediapipe'])
+      app.use(`/${pasta}`, express.static(path.join(compilado, pasta), { maxAge: '1h' }));
+    const siteTalyo = process.env.SITE_URL || 'https://talyoai.com.br';
+    app.get('/', (req, res) => res.redirect(302, siteTalyo));
+  } else if (fs.existsSync(compilado)) app.use(express.static(compilado));
 
   return app;
 }
