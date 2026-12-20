@@ -7,9 +7,11 @@
 //   npm run lojas -- dominios minha-loja minhaloja.com.br,minha-loja.lojavirtualnuvem.com.br
 //   npm run lojas -- desativar minha-loja          (o botão some do site) | ativar minha-loja
 //   npm run lojas -- relatorio minha-loja [2026-12]
+//   npm run lojas -- aceites [2026-12]            (registro das concordâncias com o uso da foto)
 import 'dotenv/config';
 import { abrirBanco } from '../src/lojas.js';
 import { PLANOS, PRECO_EXTRA } from '../src/planos.js';
+import { TEXTOS_ACEITE } from '../src/aceite.js';
 
 const [comando, id, ...resto] = process.argv.slice(2);
 const opcao = (nome) => { const i = resto.indexOf(`--${nome}`); return i >= 0 ? resto[i + 1] : undefined; };
@@ -42,6 +44,15 @@ try {
     case 'nome': mostrar(lojas.atualizar(id, { nome: resto.join(' ') })); break;
     case 'ativar': mostrar(lojas.atualizar(id, { ativa: true })); break;
     case 'desativar': mostrar(lojas.atualizar(id, { ativa: false })); break;
+    case 'aceites': {
+      // Aqui o "id" é o mês (AAAA-MM).
+      const lista = lojas.aceites(id);
+      console.log(`${lista.length} aceite(s)${id ? ' em ' + id : ' neste mês'} (horário UTC)\n`);
+      for (const a of lista) console.log(`${a.quando}  ${a.canal.padEnd(16)} ${a.versao}  prova ${a.prova}`);
+      const versoes = [...new Set(lista.map((a) => a.versao))];
+      for (const v of versoes) console.log(`\nTexto ${v}:\n  ${TEXTOS_ACEITE[v] || '(versão desconhecida)'}`);
+      break;
+    }
     case 'relatorio': {
       const r = lojas.relatorio(exigir(lojas.buscar(id)), resto[0]);
       console.log(`\n${r.loja} · ${r.mes} · plano ${r.plano} (${r.limite} provas)\n`);

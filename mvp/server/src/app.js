@@ -15,6 +15,7 @@ import { fundoMudou } from './conferirFundo.js';
 import { abrirBanco, origemDaLoja } from './lojas.js';
 import { conferirAviso, enviarAviso } from './avisos.js';
 import { ehHumano } from './humano.js';
+import { aceiteValido } from './aceite.js';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLICO = path.join(RAIZ, 'public');
@@ -154,7 +155,7 @@ export function criarApp(opcoes = {}) {
     let foto = null, pronta = null, reservou = false, loja = null, nomePeca = '';
     const responder = (status, corpo) => {
       res.set('X-Provas-Restantes', String(limite.restantes(k)));
-      log(`[${id}] POST /api/provar ${status} ${Date.now() - inicio}ms${corpo?.erro ? ' erro=' + corpo.erro : ''}`);
+      log(`[${id}] POST ${req.path} ${status} ${Date.now() - inicio}ms${corpo?.erro ? ' erro=' + corpo.erro : ''}`);
       return res.status(status).json(corpo);
     };
 
@@ -169,6 +170,10 @@ export function criarApp(opcoes = {}) {
       if (!item) return responder(400, { erro: 'roupa', mensagem: externa ? 'Esta peça não pode ser provada aqui.' : 'Escolha uma peça do catálogo.' });
       nomePeca = item.nome || item.id;
 
+      // A demo exige a caixa marcada; o widget das lojas manda a versão do aviso dele.
+      const aceite = String(req.body?.aceite || '');
+      if (demo && !aceiteValido(aceite))
+        return responder(400, { erro: 'aceite', mensagem: 'Marque que concorda com o uso da foto para gerar a prova.' });
       if (demo) {
         if (!origemDemo(req.get('Origin'))) return responder(403, { erro: 'loja', mensagem: 'A demonstração só funciona no site da TALYO AI.' });
         k = limite.chaves(req, 'demo', limite.LIMITES_DEMO);
@@ -198,6 +203,10 @@ export function criarApp(opcoes = {}) {
       if (!limite.reservar(k))
         return responder(429, { erro: 'limite', mensagem: demo ? mensagemDemo(k) : `Você já fez ${limite.LIMITES.POR_VISITANTE} provas hoje. Volte amanhã para provar mais!` });
       reservou = true;
+      if (aceiteValido(aceite)) {
+        lojas.registrarAceite(demo ? 'demo' : loja?.id || 'sem-loja', aceite, id);
+        log(`[${id}] aceite ${aceite}`);
+      }
 
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(new Error('timeout')), TIMEOUT_MS);
@@ -237,7 +246,7 @@ export function criarApp(opcoes = {}) {
       }
       if (demo && limite.motivo(k) === 'teto') enviarAviso(`A demonstração do site chegou ao teto de hoje (${limite.LIMITES_DEMO.TETO_DIA} provas).`, 'Demo do site');
       res.set({ 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store', 'X-Motor': usado.nome, 'X-Tempo-Ms': String(Date.now() - inicio), 'X-Provas-Restantes': String(limite.restantes(k)) });
-      log(`[${id}] POST /api/provar 200 ${Date.now() - inicio}ms motor=${usado.nome}${recorte ? ' recorte=' + recorte.topo + ',' + recorte.base : ''}`);
+      log(`[${id}] POST ${req.path} 200 ${Date.now() - inicio}ms motor=${usado.nome}${recorte ? ' recorte=' + recorte.topo + ',' + recorte.base : ''}`);
       const enviada = pronta;
       res.on('finish', () => enviada.fill(0));
       return res.send(enviada);

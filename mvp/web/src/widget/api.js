@@ -58,6 +58,8 @@ export async function provar({ base = '', foto, roupa, peca, recorte, signal }) 
   } else form.append('roupa', roupa);
   // Onde cortar a foto da peça (sem os pés da modelo): veja analisarPeca em checarFoto.js.
   if (recorte) form.append('recorte', recorte);
+  // Versão do aviso de privacidade que a cliente viu (clicar em Provar é a concordância).
+  form.append('aceite', 'widget-2026-12-19');
   form.append('foto', foto);
   let r;
   try {

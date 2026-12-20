@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>TALYO AI · Provador virtual com IA para lojas Nuvemshop</title>
-  <meta name="description" content="Provador virtual com IA para lojas de roupa na Nuvemshop. Sua cliente envia uma foto e vê a peça vestida nela em cerca de 15 segundos. Teste grátis com 30 provas.">
+  <title>TALYO AI · Provador virtual com IA para lojas de moda</title>
+  <meta name="description" content="Provador virtual com IA para lojas de moda online. Sua cliente envia uma foto e vê a peça vestida nela em cerca de 15 segundos. Teste grátis com 30 provas.">
   <meta name="theme-color" content="#161311">
   <link rel="canonical" href="https://talyoai.com.br/">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="pt_BR">
   <meta property="og:title" content="TALYO AI · Prove antes de comprar">
-  <meta property="og:description" content="Provador virtual com IA para lojas Nuvemshop: a cliente vê a roupa vestida nela antes de comprar.">
+  <meta property="og:description" content="Provador virtual com IA para lojas de moda: a cliente vê a roupa vestida nela antes de comprar.">
   <meta property="og:image" content="https://talyoai.com.br/img/compartilhar.jpg">
   <meta property="og:url" content="https://talyoai.com.br/">
   <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
@@ -44,7 +44,7 @@
     <section class="abertura">
       <div class="caixa abertura-grade">
         <div class="abertura-texto">
-          <p class="selo">Provador virtual com IA · Nuvemshop</p>
+          <p class="selo">Provador virtual com IA para lojas de moda</p>
           <h1>Sua cliente veste a peça <span class="destaque">antes de comprar.</span></h1>
           <p class="lead">Ela envia uma foto e, em cerca de 15 segundos, vê a roupa da sua loja vestida nela. Mais confiança para comprar, menos troca por “não ficou como eu imaginava”.</p>
           <div class="acoes">
@@ -62,7 +62,7 @@
           <span class="comparar-rotulo esq">Foto da cliente</span>
           <span class="comparar-rotulo dir">Com a peça</span>
           <span class="comparar-linha" aria-hidden="true"><span></span></span>
-          <input class="comparar-controle" type="range" min="0" max="100" value="50" aria-label="Arraste para comparar antes e depois">
+          <input class="comparar-controle" type="range" min="6" max="94" value="50" aria-label="Arraste para comparar antes e depois">
           <figcaption class="peca-flutuante">
             <img src="img/peca-camisa.webp" alt="" width="480" height="480">
             <span><small>Peça da loja</small>Camisa listrada</span>
@@ -75,7 +75,7 @@
     <section class="faixa" aria-label="Destaques">
       <ul class="caixa faixa-lista">
         <li><svg class="icone" aria-hidden="true"><use href="#i-relogio"/></svg><span><b>~15 segundos</b> por prova</span></li>
-        <li><svg class="icone" aria-hidden="true"><use href="#i-loja"/></svg><span><b>Nuvemshop</b> em poucos minutos</span></li>
+        <li><svg class="icone" aria-hidden="true"><use href="#i-loja"/></svg><span><b>Instala</b> em poucos minutos</span></li>
         <li><svg class="icone" aria-hidden="true"><use href="#i-escudo"/></svg><span><b>Foto apagada</b> logo após a prova</span></li>
         <li><svg class="icone" aria-hidden="true"><use href="#i-grafico"/></svg><span><b>Relatório</b> de uso todo mês</span></li>
       </ul>
@@ -128,15 +128,13 @@
                 </label>
                 <p class="dica">De frente, corpo inteiro ou do quadril para cima, em lugar claro.</p>
                 <label class="aceite">
-                  <input id="aceite" type="checkbox">
-                  <span>A foto é minha e concordo que ela seja usada só para gerar esta prova. Ela é apagada em seguida. <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a></span>
+                  <input id="aceite" type="checkbox" required aria-describedby="aceite-obrigatorio">
+                  <span>A foto é minha e concordo que ela seja usada só para gerar esta prova. Ela é apagada em seguida. <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a> <small id="aceite-obrigatorio" class="obrigatorio">(obrigatório)</small></span>
                 </label>
                 <div id="captcha" class="captcha"></div>
               </div>
             </fieldset>
 
-            <button type="button" class="botao botao-grande" id="provar">Provar agora</button>
-            <p class="aviso" id="aviso" role="alert" hidden></p>
           </div>
 
           <div class="demo-palco">
@@ -148,6 +146,8 @@
               <span class="palco-etiqueta" id="palco-etiqueta">Sua foto</span>
             </div>
             <p class="status" id="status" aria-live="polite"></p>
+            <button type="button" class="botao botao-grande" id="provar">Provar agora</button>
+            <p class="aviso" id="aviso" role="alert" hidden></p>
             <div class="alternar" id="alternar" role="group" aria-label="Comparar" hidden>
               <button type="button" data-vista="foto" aria-pressed="false">Ver sua foto</button>
               <button type="button" data-vista="resultado" aria-pressed="true">Ver resultado</button>
@@ -174,7 +174,7 @@
           <li>
             <span class="passo-num">1</span>
             <h3>Instale em minutos</h3>
-            <p>Uma linha de código na sua Nuvemshop, ou a gente instala para você. O botão “Provar” aparece nas páginas de roupa, com as cores da sua loja.</p>
+            <p>Uma linha de código no site da sua loja, ou a gente instala para você. O botão “Provar” aparece nas páginas de roupa, com as cores da sua loja.</p>
           </li>
           <li>
             <span class="passo-num">2</span>
@@ -290,7 +290,7 @@
           </details>
           <details>
             <summary>Funciona em qual plataforma?</summary>
-            <p>Hoje, em lojas Nuvemshop. Usa outra plataforma? Fale com a gente no WhatsApp.</p>
+            <p>Começamos pela Nuvemshop, onde o botão aparece sozinho em todas as páginas de roupa. Usa outra plataforma ou tem site próprio? Fale com a gente no WhatsApp: vemos juntos como instalar na sua loja.</p>
           </details>
           <details>
             <summary>A foto da cliente fica guardada?</summary>

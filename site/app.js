@@ -1,9 +1,12 @@
 // TALYO AI · site: links do WhatsApp, antes/depois arrastável e a demonstração ao vivo.
 
+// Testando no computador ou no celular pela rede de casa (localhost, 192.168.x.x…): usa o
+// servidor da própria máquina e a chave de teste da Cloudflare (sempre aprova). No ar: o do Render.
+const LOCAL = /^(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)$/.test(location.hostname);
 // Servidor do provador. Pode trocar para https://api.talyoai.com.br quando o domínio estiver ativo.
-const API = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'http://localhost:3001' : 'https://talyo-provador.onrender.com';
+const API = LOCAL ? `http://${location.hostname}:3001` : 'https://talyo-provador.onrender.com';
 // Chave pública do Cloudflare Turnstile ("não sou um robô"); a secreta fica só no servidor (TURNSTILE_SECRET).
-const TURNSTILE_SITEKEY = '0x4AAAAAAG4TTlFFebSECwYH';
+const TURNSTILE_SITEKEY = LOCAL ? '1x00000000000000000000AA' : '0x4AAAAAAG4TTlFFebSECwYH';
 const WHATSAPP = '5511916776355';
 
 // Peças da demonstração (criadas por IA). "exemplo": a foto de exemplo que combina com a peça;
@@ -93,6 +96,7 @@ function mostrarFoto() {
   etiqueta.textContent = estado.fonte === 'minha' && estado.urlMinha ? 'Sua foto' : 'Foto de exemplo';
   alternar.hidden = true;
   depois.hidden = true;
+  botaoProvar.hidden = false;
   status.textContent = estado.fonte === 'minha' && !estado.arquivo ? 'Envie uma foto para provar.' : '';
 }
 
@@ -241,6 +245,8 @@ function terminarEspera() {
 }
 function mostrarResultado(url, legenda) {
   estado.urlResultado = url;
+  botaoProvar.hidden = true; // no lugar dele: "Quero na minha loja" e "Provar outra peça"
+  mostrarAviso('');
   alternar.hidden = false;
   depois.hidden = false;
   ver('resultado');
@@ -260,13 +266,16 @@ botaoProvar.addEventListener('click', async () => {
     return;
   }
 
-  if (!estado.arquivo) return mostrarAviso('Envie uma foto sua para provar.');
-  if (!$('#aceite').checked) return mostrarAviso('Marque que concorda com o uso da foto para gerar a prova.');
-  if (TURNSTILE_SITEKEY && !estado.token) return mostrarAviso('Confirme que você não é um robô.');
+  // O botão fica embaixo da foto: se faltar algo, leva a pessoa até o que falta.
+  if (!estado.arquivo) return faltando('.enviar', 'Envie uma foto sua para provar.');
+  if (!$('#aceite').checked) return faltando('.aceite', 'Marque a caixa de concordância (acima da foto) para provar.');
+  if (TURNSTILE_SITEKEY && !estado.token) return faltando('#captcha', 'Confirme que você não é um robô (acima da foto).');
 
   const corpo = new FormData();
   corpo.append('roupa', peca.id);
   corpo.append('cf', estado.token);
+  corpo.append('aceite', 'demo-2026-12-19'); // versão do texto da caixa de concordância
+
   corpo.append('foto', estado.arquivo, 'foto.jpg');
   comecarEspera();
   try {
@@ -293,6 +302,20 @@ botaoProvar.addEventListener('click', async () => {
   } finally {
     renovarCaptcha();
   }
+});
+
+function faltando(seletor, texto) {
+  mostrarAviso(texto);
+  const alvo = $(seletor);
+  alvo.scrollIntoView({ behavior: reduzir ? 'auto' : 'smooth', block: 'center' });
+  if (seletor === '.aceite') {
+    alvo.classList.add('falta');
+    $('#aceite').focus({ preventScroll: true });
+  }
+}
+$('#aceite').addEventListener('change', (e) => {
+  $('.aceite').classList.toggle('falta', !e.target.checked && !aviso.hidden);
+  if (e.target.checked) mostrarAviso('');
 });
 
 $('#outra').addEventListener('click', () => {

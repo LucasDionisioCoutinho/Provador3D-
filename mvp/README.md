@@ -150,6 +150,7 @@ Registre em `motores/index.js` e use `MOTOR=meu-motor`. Para erros, lance `ErroM
 ## Privacidade (LGPD)
 
 - **Aviso antes do envio**: uma linha discreta diz que, ao clicar em Provar, a foto vai para gerar a simulação e é apagada em seguida; "Saiba mais" diz para onde ela vai (o nome dos serviços de IA vem do servidor).
+- **Registro do aceite** (`src/aceite.js`): a página manda a versão do texto que a pessoa aceitou (na demo do site, a caixa é obrigatória e o servidor recusa sem ela). Cada prova grava data e hora, versão e canal (demo ou loja), sem nada da pessoa; `npm run lojas -- aceites 2026-12` lista os registros com o texto de cada versão. Mudou o texto? Crie uma versão nova, não edite a antiga. No Render grátis (sem disco) esse registro some ao reiniciar; com disco, ele fica.
 - **A foto não vai para o disco**: o upload fica só na memória (`multer.memoryStorage`). O servidor tira os metadados (inclusive GPS do EXIF) antes de mandar ao motor.
 - **Apagada logo após responder**: os buffers da foto são zerados (não só largados) quando a resposta sai; o resultado é zerado depois de enviado. No navegador, as imagens somem quando o modal fecha.
 - **Logs sem imagem e sem IP**: só rota, status, tempo e tipo de erro. O limite diário usa um hash do IP com um sal que muda todo dia, e só em memória.

@@ -35,6 +35,13 @@ export function abrirBanco(arquivo = process.env.BANCO || 'dados/talyo.db') {
       qtd INTEGER NOT NULL DEFAULT 0,
       PRIMARY KEY (loja, dia, tipo, peca)
     );
+    -- Registro de cada concordância com o uso da foto (aceite.js). Sem dado da pessoa.
+    CREATE TABLE IF NOT EXISTS aceites (
+      quando TEXT NOT NULL,   -- data e hora (UTC, ISO)
+      canal TEXT NOT NULL,    -- 'demo' ou o código da loja
+      versao TEXT NOT NULL,   -- versão do texto aceito (TEXTOS_ACEITE)
+      prova TEXT NOT NULL     -- id da prova, o mesmo dos logs
+    );
   `);
   return criarLojas(db);
 }
@@ -48,6 +55,8 @@ function criarLojas(db) {
                         ON CONFLICT (loja, dia, tipo, peca) DO UPDATE SET qtd = qtd + 1`),
     provasMes: db.prepare("SELECT COALESCE(SUM(qtd), 0) AS n FROM eventos WHERE loja = ? AND tipo = 'provou' AND dia LIKE ?"),
     porTipo: db.prepare('SELECT tipo, SUM(qtd) AS n FROM eventos WHERE loja = ? AND dia LIKE ? GROUP BY tipo'),
+    aceite: db.prepare('INSERT INTO aceites (quando, canal, versao, prova) VALUES (?, ?, ?, ?)'),
+    aceitesMes: db.prepare('SELECT quando, canal, versao, prova FROM aceites WHERE quando LIKE ? ORDER BY quando'),
     porPeca: db.prepare("SELECT peca, SUM(qtd) AS n FROM eventos WHERE loja = ? AND dia LIKE ? AND tipo = 'provou' GROUP BY peca ORDER BY n DESC LIMIT ?"),
   };
   const ler = (l) => l && { ...l, dominios: l.dominios.split(',').filter(Boolean), extra: !!l.extra, ativa: !!l.ativa };
@@ -96,6 +105,12 @@ function criarLojas(db) {
       }
       return this.listar();
     },
+
+    registrarAceite(canal, versao, prova, quando = new Date()) {
+      q.aceite.run(quando.toISOString(), String(canal).slice(0, 40), String(versao).slice(0, 40), String(prova).slice(0, 16));
+    },
+    /** Aceites de um mês (AAAA-MM, em UTC), para mostrar em caso de questionamento. */
+    aceites: (mes = new Date().toISOString().slice(0, 7)) => q.aceitesMes.all(`${mes}%`),
 
     registrar(loja, tipo, peca = '', quando = new Date()) {
       if (!EVENTOS.includes(tipo)) return;

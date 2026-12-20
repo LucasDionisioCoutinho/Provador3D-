@@ -54,6 +54,9 @@ button { font: inherit; color: inherit; }
 .botao-claro:hover { background: var(--creme); border-color: var(--creme); color: var(--tinta); }
 .botao-pequeno { min-height: 40px; padding: .45rem 1rem; font-size: .9rem; }
 .botao-grande { width: 100%; min-height: 56px; font-size: 1.05rem; }
+.demo-palco .botao-grande, .demo-palco .aviso { width: min(100%, 440px); }
+.obrigatorio { color: var(--cobre-forte); font-weight: 600; }
+.aceite.falta { padding: .5rem; margin: -.5rem; border-radius: 10px; background: #fdf0e8; outline: 2px solid var(--cobre-claro); }
 
 /* Topo */
 .topo { position: sticky; top: 0; z-index: 50; background: rgb(255 255 255 / .92); backdrop-filter: saturate(1.4) blur(10px); border-bottom: 1px solid var(--linha); }
@@ -259,6 +262,8 @@ h1 { font-size: clamp(2.1rem, 8vw, 3.6rem); }
   .secao, .demo { padding: 5.5rem 0; }
   .demo-grade { grid-template-columns: minmax(0, 1fr) minmax(0, 440px); gap: 2.5rem; align-items: start; }
   .demo-palco { position: sticky; top: 88px; }
+  /* A foto e o botão cabem juntos na tela do notebook. */
+  .palco, .demo-palco .botao-grande, .demo-palco .aviso, .depois-acoes { width: min(100%, 440px, calc((100dvh - 260px) * .75)); }
   .passos { grid-template-columns: repeat(3, 1fr); }
   .cartoes { grid-template-columns: repeat(3, 1fr); }
   .planos { grid-template-columns: repeat(4, 1fr); }

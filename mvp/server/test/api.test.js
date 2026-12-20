@@ -292,6 +292,7 @@ async function subirComLojas(lojas, motor = motorOk) {
 async function provarNaLoja(base, { loja, origem, id }) {
   const form = new FormData();
   form.append('roupa', 'camiseta-lisa');
+  form.append('aceite', 'widget-2026-12-19');
   form.append('foto', new Blob([await fotoBoa()], { type: 'image/jpeg' }), 'f.jpg');
   const headers = { 'X-Visitante': id || `l${++visitante}` };
   if (loja) headers['X-Loja'] = loja;
@@ -417,9 +418,10 @@ test('teste grátis: 30 provas; aviso ao dono com metade usada e no fim, uma vez
   assert.equal((await provarNaLoja(base, { loja: 'loja-t', origem })).status, 429, 'a 31ª não');
 });
 
-async function provarNaDemo(base, { roupa = 'demo-camisa-listrada', origem = 'https://talyoai.com.br', id, cf } = {}) {
+async function provarNaDemo(base, { roupa = 'demo-camisa-listrada', origem = 'https://talyoai.com.br', id, cf, aceite = 'demo-2026-12-19' } = {}) {
   const form = new FormData();
   form.append('roupa', roupa);
+  if (aceite) form.append('aceite', aceite);
   if (cf) form.append('cf', cf);
   form.append('foto', new Blob([await fotoBoa()], { type: 'image/jpeg' }), 'f.jpg');
   const headers = { 'X-Visitante': id || `d${++visitante}` };
@@ -467,4 +469,24 @@ test('demo do site: com TURNSTILE_SECRET, sem o "não sou um robô" é recusada 
   } finally {
     delete process.env.TURNSTILE_SECRET;
   }
+});
+
+test('aceite: a demo recusa sem a caixa marcada; cada prova registra data, versão do texto e canal, sem dado da pessoa', async () => {
+  const lojas = abrirBanco(':memory:');
+  lojas.criar({ id: 'loja-c', nome: 'Loja C', dominios: 'loja-c.com.br', plano: 'essencial' });
+  const base = await subirComLojas(lojas);
+  for (const aceite of ['', 'versao-inventada']) {
+    const r = await provarNaDemo(base, { aceite, id: 'sem-aceite' });
+    assert.equal(r.status, 400, `aceite "${aceite}"`);
+    assert.equal(r.corpo.erro, 'aceite');
+  }
+  assert.equal(lojas.aceites().length, 0, 'recusada não registra');
+
+  assert.equal((await provarNaDemo(base, { id: 'com-aceite' })).status, 200);
+  assert.equal((await provarNaLoja(base, { loja: 'loja-c', origem: 'https://loja-c.com.br' })).status, 200);
+  const registro = lojas.aceites();
+  assert.deepEqual(registro.map((a) => [a.canal, a.versao]), [['demo', 'demo-2026-12-19'], ['loja-c', 'widget-2026-12-19']]);
+  assert.match(registro[0].quando, /^\d{4}-\d{2}-\d{2}T/);
+  assert.deepEqual(Object.keys(registro[0]).sort(), ['canal', 'prova', 'quando', 'versao'], 'nada além disso');
+  assert.ok(logs.some((l) => l.includes(`[${registro[0].prova}]`)), 'o id da prova liga o registro ao log');
 });
