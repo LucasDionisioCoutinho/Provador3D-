@@ -71,8 +71,16 @@ export function pecaDaPagina(doc = document, win = window) {
   return { id: `nuvemshop-${win.LS.product.id}`, nome, tipo, url, imagem: url };
 }
 
-/** Onde pôr o botão: logo abaixo do "Comprar" da página. */
+/**
+ * Onde pôr o botão: logo abaixo do bloco do "Comprar". Em vários temas o "Comprar" fica numa
+ * linha junto com a quantidade (".product-actions"); dentro dessa linha o nosso botão esticaria
+ * e passaria por cima do resto, então ele vai depois da linha inteira.
+ */
 export function lugarDoBotao(doc = document) {
   const comprar = doc.querySelector('[data-store="product-buy-button"]');
-  return comprar ? (comprar.closest('.buy-button-container') || comprar) : null;
+  if (!comprar) return null;
+  return comprar.closest('.buy-button-container')
+    || comprar.closest('.product-actions')
+    || comprar.closest('[data-block-type="product-buy-button"]')
+    || comprar;
 }
