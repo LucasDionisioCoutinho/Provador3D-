@@ -288,8 +288,10 @@ export function criarApp(opcoes = {}) {
   // (index.html, com fotos de produtos de lojas) não fica pública: quem abre o endereço vai para o site.
   const compilado = path.join(RAIZ, '..', 'web', 'dist');
   if (exigirLoja) {
-    for (const pasta of ['widget', 'mediapipe'])
-      app.use(`/${pasta}`, express.static(path.join(compilado, pasta), { maxAge: '1h' }));
+    // O widget fica só 5 min no cache do navegador (depois confere pelo ETag, sem baixar de novo
+    // se não mudou): cada atualização chega às lojas em minutos. Os modelos de IA mudam pouco.
+    app.use('/widget', express.static(path.join(compilado, 'widget'), { maxAge: '5m' }));
+    app.use('/mediapipe', express.static(path.join(compilado, 'mediapipe'), { maxAge: '1h' }));
     const siteTalyo = process.env.SITE_URL || 'https://talyoai.com.br';
     app.get('/', (req, res) => res.redirect(302, siteTalyo));
   } else if (fs.existsSync(compilado)) app.use(express.static(compilado));

@@ -501,7 +501,10 @@ test('produção: o endereço do servidor leva ao site; a lojinha de teste não 
   assert.equal((await fetch(`${base}/assets/x.js`)).status, 404, 'arquivos da página de teste');
   const widget = await fetch(`${base}/widget/provador-widget.js`);
   assert.ok([200, 404].includes(widget.status), 'o widget é servido quando já foi compilado');
-  if (widget.status === 200) assert.match(widget.headers.get('content-type'), /javascript/);
+  if (widget.status === 200) {
+    assert.match(widget.headers.get('content-type'), /javascript/);
+    assert.match(widget.headers.get('cache-control'), /max-age=300\b/, 'atualização do widget chega às lojas em minutos');
+  }
 });
 
 // Nuvemshop falsa: guarda o que o servidor pediu e responde como a de verdade.
