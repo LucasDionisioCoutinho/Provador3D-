@@ -9,6 +9,8 @@ import { buscarCatalogo, buscarLimite, provar } from './api.js';
  *   pecaExterna: a peça lida da página de produto da loja (sem catálogo no servidor).
  *   marca: mostra a assinatura discreta "Provador por TALYO AI" no rodapé.
  *   onProvou: chamada quando uma prova fica pronta (o embed usa para o relatório da loja).
+ *   compra: em página de produto da loja, { tamanhos(), comprar(tamanho) } para escolher o
+ *     tamanho e pôr no carrinho direto do resultado (usa o "Comprar" da própria loja).
  */
 // O que a tela diz enquanto a IA trabalha, pelo tempo de espera.
 function etapa(s) {
@@ -19,7 +21,7 @@ function etapa(s) {
   return 'Quase pronto…';
 }
 
-export function Provador({ aberto, onFechar, api = '', roupaInicial, pecaExterna, loja = 'esta loja', marca = true, onProvou }) {
+export function Provador({ aberto, onFechar, api = '', roupaInicial, pecaExterna, loja = 'esta loja', marca = true, onProvou, compra }) {
   const dialogo = useRef(null);
   const [catalogo, setCatalogo] = useState([]);
   const [roupa, setRoupa] = useState(roupaInicial || null);
@@ -33,6 +35,8 @@ export function Provador({ aberto, onFechar, api = '', roupaInicial, pecaExterna
   const [restantes, setRestantes] = useState(null);
   const [segundos, setSegundos] = useState(0);
   const [provedor, setProvedor] = useState('');
+  const [tamanhos, setTamanhos] = useState(null); // tamanhos da página da loja
+  const [tamanho, setTamanho] = useState('');
   const pedido = useRef(null);
 
   useEffect(() => {
@@ -99,6 +103,7 @@ export function Provador({ aberto, onFechar, api = '', roupaInicial, pecaExterna
       if (resultado) URL.revokeObjectURL(resultado);
       setResultado(URL.createObjectURL(r.blob));
       if (r.restantes != null) setRestantes(r.restantes);
+      setTamanhos(compra?.tamanhos() || null); setTamanho('');
       setFase('pronto');
       onProvou?.(pecaAtual);
     } catch (err) {
@@ -119,6 +124,12 @@ export function Provador({ aberto, onFechar, api = '', roupaInicial, pecaExterna
     if (foto) conferir(foto.arquivo);
   }, [tipoPeca]); // eslint-disable-line react-hooks/exhaustive-deps
   const semProvas = restantes === 0;
+  const precisaTamanho = !!tamanhos?.opcoes.length;
+  const esgotado = precisaTamanho && tamanhos.opcoes.every((o) => !o.disponivel);
+  async function porNoCarrinho() {
+    fechar(); // fecha o provador para a cliente ver o carrinho da loja abrir
+    await compra.comprar(precisaTamanho ? tamanho : '');
+  }
   const podeProvar = foto && peca && !checando && !semProvas;
 
   return (
@@ -134,9 +145,28 @@ export function Provador({ aberto, onFechar, api = '', roupaInicial, pecaExterna
             <figure><img src={peca?.imagem} alt={`Foto da loja: ${peca?.nome}`} className="pv-produto" /><figcaption>A peça na loja</figcaption></figure>
             <figure><img src={resultado} alt={`Você vestindo ${peca?.nome}`} /><figcaption>Em você</figcaption></figure>
           </div>
-          <p className="pv-nota">Simulação feita por IA para você ter uma ideia de cor e estilo. A peça que você recebe é a da foto da loja. Para o tamanho, use a tabela de medidas.</p>
+          <p className="pv-nota">Imagem criada por IA para você ter uma ideia de cor e estilo. O caimento na vida real pode variar um pouco. Para o tamanho, confira a tabela de medidas da loja.</p>
+          {compra && !esgotado && (
+            <div className="pv-compra">
+              {precisaTamanho && (
+                <fieldset className="pv-tamanhos">
+                  <legend>{tamanhos.rotulo}</legend>
+                  {tamanhos.opcoes.map((o) => (
+                    <label key={o.valor} className={o.disponivel ? '' : 'pv-indisponivel'}>
+                      <input type="radio" name="pv-tamanho" value={o.valor} disabled={!o.disponivel}
+                        checked={tamanho === o.valor} onChange={() => setTamanho(o.valor)} />
+                      <span>{o.valor}</span>
+                    </label>
+                  ))}
+                </fieldset>
+              )}
+              <button type="button" className="pv-btn pv-carrinho" disabled={precisaTamanho && !tamanho} onClick={porNoCarrinho}>
+                {precisaTamanho && !tamanho ? `Escolha o ${tamanhos.rotulo.toLowerCase()}` : 'Adicionar ao carrinho'}
+              </button>
+            </div>
+          )}
           <div className="pv-acoes">
-            <a className="pv-btn" href={resultado} download={`provador-${peca?.id || 'resultado'}.jpg`}>Baixar</a>
+            <a className={compra && !esgotado ? 'pv-btn pv-sec' : 'pv-btn'} href={resultado} download={`provador-${peca?.id || 'resultado'}.jpg`}>Baixar</a>
             <button type="button" className="pv-btn pv-sec" onClick={() => setFase('montar')}>{pecaFixa ? 'Provar com outra foto' : 'Provar outra peça'}</button>
           </div>
           {restantes != null && <p className="pv-cota">{restantes > 0 ? `Você ainda pode fazer ${restantes} ${restantes === 1 ? 'prova' : 'provas'} hoje.` : 'Você usou todas as provas de hoje.'}</p>}

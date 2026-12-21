@@ -17,7 +17,7 @@ import { createRoot } from 'react-dom/client';
 import { useEffect, useState } from 'react';
 import { Provador } from './widget/Provador.jsx';
 import { usarArquivosDe } from './widget/checarFoto.js';
-import { pecaDaPagina, lugarDoBotao } from './widget/nuvemshop.js';
+import { pecaDaPagina, lugarDoBotao, tamanhosDaPagina, comprarNaPagina } from './widget/nuvemshop.js';
 import { usarLoja, buscarLoja, registrarEvento } from './widget/api.js';
 import css from './widget/provador.css?inline';
 
@@ -100,7 +100,10 @@ function Widget() {
     return () => document.removeEventListener('click', clique);
   }, []);
   const fechar = () => { setRoupa(null); setExterna(null); };
-  return <Provador aberto={!!roupa || !!externa} roupaInicial={roupa} pecaExterna={externa} api={api} loja={nomeLoja || 'esta loja'} marca={marca} onFechar={fechar}
+  // Na página de produto da loja: escolher o tamanho e pôr no carrinho direto do resultado.
+  const compra = externa && document.querySelector('[data-store="product-buy-button"]')
+    ? { tamanhos: () => tamanhosDaPagina(), comprar: (t) => comprarNaPagina(t) } : null;
+  return <Provador aberto={!!roupa || !!externa} roupaInicial={roupa} pecaExterna={externa} api={api} loja={nomeLoja || 'esta loja'} marca={marca} compra={compra} onFechar={fechar}
     onProvou={(peca) => { esperandoCompra = peca?.nome || 'peça'; }} />;
 }
 

@@ -71,6 +71,71 @@ export function pecaDaPagina(doc = document, win = window) {
   return { id: `nuvemshop-${win.LS.product.id}`, nome, tipo, url, imagem: url };
 }
 
+// Bloco do produto com as variações (o mesmo que tem o "Comprar").
+function blocoDoProduto(doc) {
+  return doc.querySelector('[data-store="product-buy-button"]')?.closest('[data-variants]') || null;
+}
+function variacoesDo(bloco) {
+  try { const v = JSON.parse(bloco.dataset.variants); return Array.isArray(v) ? v : []; } catch { return []; }
+}
+const PARECE_TAMANHO = /^(pp|p|m|g|gg|xg|xgg|eg|egg|g[1-5]|u|unico|xs|s|l|xl|xxl|\d{1,2})$/;
+
+/**
+ * Os tamanhos que a própria página oferece, para a cliente escolher no resultado da prova.
+ * Usa o seletor de variação com rótulo "Tamanho" (ou, sem rótulo, o que tiver jeito de tamanho).
+ * Um tamanho fica indisponível se nenhuma variação com ele (e as outras escolhas atuais, como a
+ * cor) tiver estoque. Devolve null se o produto não tiver tamanho.
+ * @returns {{ rotulo: string, indice: string, opcoes: { valor: string, disponivel: boolean }[] } | null}
+ */
+export function tamanhosDaPagina(doc = document) {
+  const bloco = blocoDoProduto(doc);
+  if (!bloco) return null;
+  const selects = [...bloco.querySelectorAll('select[name^="variation["]')];
+  const rotuloDe = (s) => (s.id && doc.querySelector(`label[for="${s.id}"]`)?.textContent.trim()) || '';
+  const escolhido = selects.find((s) => /tamanho|tam\b|size|talle|numera/i.test(sem(rotuloDe(s))))
+    || (selects.length === 1 && [...selects[0].options].every((o) => PARECE_TAMANHO.test(sem(o.value).trim())) ? selects[0] : null);
+  if (!escolhido) return null;
+  const indice = escolhido.name.match(/\[(\d+)\]/)?.[1];
+  if (indice == null) return null;
+  const variacoes = variacoesDo(bloco);
+  const outras = {};
+  for (const s of selects) {
+    const i = s.name.match(/\[(\d+)\]/)?.[1];
+    if (s !== escolhido && i != null) outras[`option${i}`] = s.value;
+  }
+  const opcoes = [...escolhido.options].filter((o) => o.value).map((o) => ({
+    valor: o.value,
+    disponivel: !variacoes.length || variacoes.some((v) => v[`option${indice}`] === o.value && v.available !== false
+      && Object.entries(outras).every(([k, val]) => v[k] === val)),
+  }));
+  return opcoes.length ? { rotulo: rotuloDe(escolhido).replace(/[:\s]+$/, '') || 'Tamanho', indice, opcoes } : null;
+}
+
+/**
+ * Põe o produto no carrinho pela própria página da loja: marca o tamanho (pelo botão do tema,
+ * ou pelo seletor) e clica no "Comprar" do tema. Assim carrinho, estoque e preço são os da loja.
+ * @returns {Promise<boolean>} false se não achou o "Comprar".
+ */
+export async function comprarNaPagina(tamanho, doc = document) {
+  const comprar = doc.querySelector('[data-store="product-buy-button"]');
+  if (!comprar) return false;
+  const t = tamanho && tamanhosDaPagina(doc);
+  if (t) {
+    const bloco = blocoDoProduto(doc);
+    const botaoTema = [...bloco.querySelectorAll(`[data-variation-id="${t.indice}"][data-option]`)]
+      .find((b) => b.dataset.option === tamanho && b.tagName !== 'OPTION');
+    if (botaoTema) botaoTema.click();
+    const s = bloco.querySelector(`select[name="variation[${t.indice}]"]`);
+    if (s && s.value !== tamanho) {
+      s.value = tamanho;
+      s.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    await new Promise((r) => setTimeout(r, 350)); // o tema atualiza preço e estoque da variação
+  }
+  comprar.click();
+  return true;
+}
+
 /**
  * Onde pôr o botão: logo abaixo do bloco do "Comprar". Em vários temas o "Comprar" fica numa
  * linha junto com a quantidade (".product-actions"); dentro dessa linha o nosso botão esticaria

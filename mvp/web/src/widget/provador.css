@@ -135,3 +135,19 @@
 .pv-gatilho.pv-cheio { background: var(--pv-cor-loja, #111); color: var(--pv-cor-loja-texto, #fff); border-color: transparent; }
 .pv-gatilho.pv-cheio:hover { filter: brightness(1.1); }
 .pv-gatilho:focus-visible { outline: 3px solid var(--pv-cor-loja, currentColor); outline-offset: 3px; }
+
+/* Resultado na página de produto: escolher o tamanho e pôr no carrinho da loja. */
+.pv-compra { display: grid; gap: 12px; }
+.pv-tamanhos { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; }
+.pv-tamanhos legend { width: 100%; margin-bottom: 6px; padding: 0; font-weight: 700; font-size: 14px; }
+.pv-tamanhos label { position: relative; }
+.pv-tamanhos input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.pv-tamanhos span {
+  display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0 12px;
+  border: 1px solid var(--pv-borda); border-radius: var(--pv-raio-loja, 999px); background: #fff; color: var(--pv-cor); font-weight: 600;
+}
+.pv-tamanhos input:checked + span { border-color: var(--pv-destaque); background: var(--pv-destaque); color: var(--pv-texto-destaque); }
+.pv-tamanhos input:focus-visible + span { outline: 3px solid var(--pv-foco); outline-offset: 2px; }
+.pv-tamanhos .pv-indisponivel span { color: #9ca3af; text-decoration: line-through; background: #f3f4f6; }
+.pv-tamanhos .pv-indisponivel input { cursor: not-allowed; }
+.pv-carrinho { width: 100%; }
