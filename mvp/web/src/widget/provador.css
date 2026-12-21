@@ -42,7 +42,7 @@
 .pv-lgpd summary { cursor: pointer; list-style: none; }
 .pv-lgpd summary::-webkit-details-marker { display: none; }
 .pv-lgpd summary:focus-visible { outline: 3px solid var(--pv-foco); outline-offset: 2px; border-radius: 4px; }
-.pv-lgpd p { margin-top: 6px; }
+.pv-lgpd p { margin-top: 6px; font-size: inherit; line-height: inherit; color: inherit; }
 
 .pv-upload { display: grid; place-items: center; min-height: 160px; border: 2px dashed var(--pv-borda); border-radius: 12px; cursor: pointer; text-align: center; padding: 12px; color: var(--pv-suave); overflow: hidden; }
 .pv-upload:hover { border-color: var(--pv-destaque); }
@@ -102,11 +102,31 @@
 @keyframes pv-giro { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .pv-giro { animation-duration: 3s; } .pv-barra span { transition: none; } .pv-scan-luz { animation-duration: 4.5s; } .pv-scan-etiqueta i { animation: none; } }
 
-.pv-comparar { display: grid; grid-template-columns: 1fr 1.3fr; gap: 12px; align-items: start; }
-.pv-comparar figure { margin: 0; display: grid; gap: 6px; }
-.pv-comparar img { width: 100%; aspect-ratio: 3 / 4; max-height: calc(100dvh - 300px); object-fit: contain; background: #f3f4f6; border-radius: 10px; }
-.pv-comparar img.pv-produto { background: #fff; }
-.pv-comparar figcaption { font-size: 13px; font-weight: 600; text-align: center; }
+/* Resultado: a janela tem altura fixa (a da tela, no máximo 780 px) e nada rola. A foto "em você"
+   ocupa todo o espaço que sobra; a peça da loja fica pequena no canto dela. No computador, o texto
+   e os botões ficam numa coluna ao lado; no celular, embaixo. */
+.pv.pv-fixo[open] { display: flex; flex-direction: column; height: min(780px, 100dvh - 24px); overflow: hidden; }
+.pv-fixo .pv-topo { padding-block: 8px; }
+.pv-fixo .pv-marca { padding-bottom: 10px; }
+
+/* Montar a prova (aberto num produto): foto à esquerda ocupando a altura; peça, Provar e aviso à
+   direita. No celular, tudo em coluna e a foto encolhe para o resto caber. */
+.pv-montar { flex: 1; min-height: 0; grid-template-columns: minmax(0, 1fr) 280px; grid-template-rows: repeat(4, auto) 1fr; align-content: start; gap: 14px 20px; padding: 16px 20px; }
+.pv-montar > .pv-passo-foto { grid-column: 1; grid-row: 1 / -1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.pv-montar > :not(.pv-passo-foto) { grid-column: 2; }
+.pv-montar .pv-upload { position: relative; flex: 1; min-height: 96px; }
+.pv-montar .pv-upload img { position: absolute; inset: 8px; width: calc(100% - 16px); height: calc(100% - 16px); max-height: none; object-fit: contain; }
+.pv-montar .pv-regra { padding: 8px 12px; }
+.pv-resultado { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 20px; padding: 16px 20px; }
+.pv-comparar { position: relative; min-height: 0; display: flex; justify-content: center; }
+.pv-final { width: 100%; height: 100%; object-fit: contain; border-radius: 12px; background: #f3f4f6; }
+.pv-mini { position: absolute; left: 10px; bottom: 10px; margin: 0; width: clamp(64px, 22%, 104px); padding: 4px; border-radius: 10px; background: #fff; box-shadow: 0 4px 14px rgb(0 0 0 / 0.22); }
+.pv-mini img { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; border-radius: 6px; }
+.pv-mini figcaption { font-size: 10px; font-weight: 700; text-align: center; line-height: 1.4; }
+.pv-lado { min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
+.pv-lado .pv-acoes { gap: 8px; }
+.pv-lado .pv-acoes .pv-btn { flex: 1 1 auto; padding: 0 14px; }
+.pv-lado .pv-cota { text-align: center; }
 
 @media (max-width: 520px) {
   .pv-scan { height: clamp(200px, calc(100dvh - 300px), 640px); }
@@ -114,9 +134,26 @@
   .pv-corpo { padding: 16px; }
   .pv-pecas { grid-template-columns: repeat(3, 1fr); }
   .pv-peca span { font-size: 12px; }
-  /* Resultado: "Em você" grande, a foto da loja pequena ao lado */
-  .pv-comparar { grid-template-columns: 1fr 2.6fr; gap: 10px; }
-  .pv-comparar figcaption { font-size: 12px; }
+  .pv-montar { display: flex; flex-direction: column; gap: 10px; padding: 10px 12px; }
+  .pv-montar .pv-passo { gap: 6px; }
+  .pv-montar > .pv-passo-foto { flex: 1; }
+  .pv-montar h3 { font-size: 15px; }
+  .pv-montar .pv-regra { font-size: 13px; padding: 6px 10px; }
+  .pv-montar .pv-escolhida { padding: 4px; }
+  .pv-montar .pv-escolhida img { width: 52px; height: 52px; }
+  .pv-montar .pv-acoes { gap: 8px; }
+  .pv-montar .pv-tempo { display: none; }
+  .pv-montar .pv-lgpd { font-size: 11.5px; }
+  /* Resultado no celular: foto em cima (o espaço que sobrar), controles compactos embaixo. */
+  .pv.pv-fixo[open] { height: 100dvh; }
+  .pv-resultado { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; gap: 10px; padding: 10px 12px; }
+  .pv-lado { gap: 8px; }
+  .pv-lado .pv-nota { font-size: 11.5px; line-height: 1.35; }
+  .pv-lado .pv-cota { font-size: 12px; }
+  .pv-lado .pv-btn { min-height: 44px; }
+  .pv-compra { gap: 8px; }
+  .pv-tamanhos legend { margin-bottom: 4px; font-size: 13px; }
+  .pv-tamanhos span { min-width: 40px; min-height: 40px; }
   .pv-acoes .pv-btn { flex: 1 1 auto; }
   .pv-upload { min-height: 140px; }
 }

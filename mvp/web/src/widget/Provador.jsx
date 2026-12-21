@@ -133,18 +133,21 @@ export function Provador({ aberto, onFechar, api = '', roupaInicial, pecaExterna
   const podeProvar = foto && peca && !checando && !semProvas;
 
   return (
-    <dialog ref={dialogo} className="pv" onClose={fechar} aria-labelledby="pv-titulo">
+    <dialog ref={dialogo} className={fase === 'pronto' && resultado ? 'pv pv-fixo pv-modo-resultado' : fase === 'montar' && pecaFixa ? 'pv pv-fixo pv-modo-montar' : 'pv'} onClose={fechar} aria-labelledby="pv-titulo">
       <header className="pv-topo">
         <h2 id="pv-titulo">Provador virtual</h2>
         <button type="button" className="pv-x" onClick={fechar} aria-label="Fechar">×</button>
       </header>
 
       {fase === 'pronto' && resultado ? (
-        <section className="pv-corpo">
+        // Tudo cabe na tela sem rolar: a foto ocupa o espaço que sobra (provador.css, .pv-modo-resultado)
+        // e a peça da loja fica pequena no canto dela.
+        <section className="pv-corpo pv-resultado">
           <div className="pv-comparar">
-            <figure><img src={peca?.imagem} alt={`Foto da loja: ${peca?.nome}`} className="pv-produto" /><figcaption>A peça na loja</figcaption></figure>
-            <figure><img src={resultado} alt={`Você vestindo ${peca?.nome}`} /><figcaption>Em você</figcaption></figure>
+            <img src={resultado} alt={`Você vestindo ${peca?.nome}`} className="pv-final" />
+            <figure className="pv-mini"><img src={peca?.imagem} alt={`Foto da loja: ${peca?.nome}`} className="pv-produto" /><figcaption>Na loja</figcaption></figure>
           </div>
+          <div className="pv-lado">
           <p className="pv-nota">Imagem criada por IA para você ter uma ideia de cor e estilo. O caimento na vida real pode variar um pouco. Para o tamanho, confira a tabela de medidas da loja.</p>
           {compra && !esgotado && (
             <div className="pv-compra">
@@ -170,6 +173,7 @@ export function Provador({ aberto, onFechar, api = '', roupaInicial, pecaExterna
             <button type="button" className="pv-btn pv-sec" onClick={() => setFase('montar')}>{pecaFixa ? 'Provar com outra foto' : 'Provar outra peça'}</button>
           </div>
           {restantes != null && <p className="pv-cota">{restantes > 0 ? `Você ainda pode fazer ${restantes} ${restantes === 1 ? 'prova' : 'provas'} hoje.` : 'Você usou todas as provas de hoje.'}</p>}
+          </div>
         </section>
       ) : fase === 'provando' && foto ? (
         <section className="pv-corpo pv-carregando" role="status" aria-live="polite">
@@ -188,8 +192,9 @@ export function Provador({ aberto, onFechar, api = '', roupaInicial, pecaExterna
           <button type="button" className="pv-btn pv-sec" onClick={() => { pedido.current?.abort(); setFase('montar'); }}>Cancelar</button>
         </section>
       ) : (
-        <section className="pv-corpo">
-          <div className="pv-passo">
+        // Aberto num produto (peça já escolhida): cabe na tela sem rolar, a foto encolhe (pv-montar).
+        <section className={pecaFixa ? 'pv-corpo pv-montar' : 'pv-corpo'}>
+          <div className="pv-passo pv-passo-foto">
             <h3>1. Sua foto</h3>
             <p className="pv-regra"><b>Envie uma foto sua de frente</b>, em um lugar bem iluminado.</p>
             
@@ -229,7 +234,7 @@ export function Provador({ aberto, onFechar, api = '', roupaInicial, pecaExterna
           {erro && <p className="pv-erro" role="alert">{erro}</p>}
           <div className="pv-acoes">
             <button type="button" className="pv-btn" disabled={!podeProvar || fase === 'provando'} onClick={enviar}>Provar</button>
-            <span className="pv-cota">Leva de 10 a 25 segundos.</span>
+            <span className="pv-cota pv-tempo">Leva de 10 a 25 segundos.</span>
             {restantes != null && <span className="pv-cota">{semProvas ? 'Você usou as provas de hoje. Volte amanhã!' : `${restantes} ${restantes === 1 ? 'prova restante' : 'provas restantes'} hoje`}</span>}
           </div>
           {/* LGPD: aviso curto; clicar em Provar é a concordância. O texto completo fica em "Saiba mais". */}
