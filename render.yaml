@@ -21,6 +21,11 @@ services:
         sync: false
       - key: LOJAS
         sync: false
+      # Banco no Turso (grátis): lojas instaladas, provas do mês e aceites sobrevivem a reinícios.
+      - key: TURSO_URL
+        sync: false
+      - key: TURSO_TOKEN
+        sync: false
       - key: EXIGIR_LOJA
         value: "1"
       - key: TRUST_PROXY

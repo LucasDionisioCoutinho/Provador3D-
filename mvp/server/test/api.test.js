@@ -590,3 +590,74 @@ test('nuvemshop: avisos assinados; desinstalar desativa, reinstalar reativa mant
   assert.equal(lojas.buscar('ns-555'), undefined, 'store/redact apaga a loja');
   assert.equal(lojas.relatorio({ id: 'ns-555', nome: 'x', plano: 'teste' }).provou, 0, 'e os números dela');
 }));
+
+// Turso falso: um SQLite em memória que responde no formato da API HTTP do Turso (/v2/pipeline).
+async function tursoFalso({ falhas = 0 } = {}) {
+  const { DatabaseSync } = await import('node:sqlite');
+  const db = new DatabaseSync(':memory:');
+  const estado = { pedidos: 0, falhas, token: null };
+  const conv = (v) => (v.type === 'null' ? null : v.type === 'integer' ? Number(v.value) : v.value);
+  const enc = (v) => (v === null ? { type: 'null' } : typeof v === 'number' ? { type: 'integer', value: String(v) } : { type: 'text', value: String(v) });
+  estado.http = async (url, { headers, body }) => {
+    estado.pedidos++;
+    estado.url = url; estado.token = headers.Authorization;
+    if (estado.falhas > 0) { estado.falhas--; return new Response('erro', { status: 500 }); }
+    const results = JSON.parse(body).requests.map((r) => {
+      if (r.type !== 'execute') return { type: 'ok', response: { type: 'close' } };
+      const st = db.prepare(r.stmt.sql);
+      const args = r.stmt.args.map(conv);
+      if (/^\s*select/i.test(r.stmt.sql)) {
+        const linhas = st.all(...args);
+        const cols = linhas[0] ? Object.keys(linhas[0]) : [];
+        return { type: 'ok', response: { type: 'execute', result: { cols: cols.map((name) => ({ name })), rows: linhas.map((l) => cols.map((c) => enc(l[c]))) } } };
+      }
+      st.run(...args);
+      return { type: 'ok', response: { type: 'execute', result: { cols: [], rows: [] } } };
+    });
+    return Response.json({ results });
+  };
+  return estado;
+}
+
+test('turso: o que foi gravado volta quando o servidor reinicia (lojas, provas do mês e aceites)', async () => {
+  const { criarEspelho } = await import('../src/espelho.js');
+  const turso = await tursoFalso();
+  const espelho = () => criarEspelho({ url: 'libsql://talyo-teste.turso.io', token: 'tk', http: turso.http, esperar: async () => {} });
+  const antes = abrirBanco(':memory:', espelho());
+  await antes.carregar(); // cria as tabelas no Turso
+  antes.criar({ id: 'ns-123', nome: 'Loja NS', dominios: 'lojans.com.br', plano: 'teste' });
+  antes.registrar('ns-123', 'provou', 'Vestido');
+  antes.registrar('ns-123', 'provou', 'Vestido');
+  antes.registrarAceite('ns-123', 'widget-2026-12-19', 'abc123');
+  antes.atualizar('ns-123', { plano: 'essencial' });
+  await antes.esvaziar();
+  assert.equal(turso.url, 'https://talyo-teste.turso.io/v2/pipeline');
+  assert.equal(turso.token, 'Bearer tk');
+
+  // "Reinício": banco local novo e vazio, carregado do Turso.
+  const depois = abrirBanco(':memory:', espelho());
+  const n = await depois.carregar();
+  assert.deepEqual(n, { lojas: 1, eventos: 1, aceites: 1 });
+  const loja = depois.buscar('ns-123');
+  assert.equal(loja.plano, 'essencial', 'mudança de plano guardada');
+  assert.equal(depois.uso(loja).provas, 2, 'provas do mês continuam contadas');
+  assert.equal(depois.aceites().length, 1);
+
+  depois.apagar('ns-123');
+  await depois.esvaziar();
+  const terceiro = abrirBanco(':memory:', espelho());
+  assert.deepEqual(await terceiro.carregar(), { lojas: 0, eventos: 0, aceites: 1 }, 'apagar a loja some no Turso; aceite fica');
+});
+
+test('turso: falha de rede é tentada de novo, em ordem', async () => {
+  const { criarEspelho } = await import('../src/espelho.js');
+  const turso = await tursoFalso();
+  const lojas = abrirBanco(':memory:', criarEspelho({ url: 'https://x.turso.io', token: 't', http: turso.http, esperar: async () => {} }));
+  await lojas.carregar();
+  turso.falhas = 2;
+  lojas.criar({ id: 'loja-r', nome: 'R', dominios: 'r.com.br', plano: 'teste' });
+  lojas.registrar('loja-r', 'provou', 'Camisa');
+  await lojas.esvaziar();
+  const outra = abrirBanco(':memory:', criarEspelho({ url: 'https://x.turso.io', token: 't', http: turso.http }));
+  assert.deepEqual(await outra.carregar(), { lojas: 1, eventos: 1, aceites: 0 });
+});

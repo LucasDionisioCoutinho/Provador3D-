@@ -8,8 +8,12 @@
 //   npm run lojas -- desativar minha-loja          (o botão some do site) | ativar minha-loja
 //   npm run lojas -- relatorio minha-loja [2026-12]
 //   npm run lojas -- aceites [2026-12]            (registro das concordâncias com o uso da foto)
+//
+// Com TURSO_URL e TURSO_TOKEN, lê e grava no Turso (o banco do servidor no ar). O servidor que já
+// está rodando só vê mudanças de loja (plano, domínios, ativa) depois de reiniciar.
 import 'dotenv/config';
 import { abrirBanco } from '../src/lojas.js';
+import { criarEspelho } from '../src/espelho.js';
 import { PLANOS, PRECO_EXTRA } from '../src/planos.js';
 import { TEXTOS_ACEITE } from '../src/aceite.js';
 
@@ -17,7 +21,9 @@ const [comando, id, ...resto] = process.argv.slice(2);
 const opcao = (nome) => { const i = resto.indexOf(`--${nome}`); return i >= 0 ? resto[i + 1] : undefined; };
 const reais = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const sim = (v) => /^(sim|s|on|1|true)$/i.test(String(v));
-const lojas = abrirBanco();
+const turso = process.env.TURSO_URL && process.env.TURSO_TOKEN ? criarEspelho({ url: process.env.TURSO_URL, token: process.env.TURSO_TOKEN }) : null;
+const lojas = abrirBanco(turso ? ':memory:' : undefined, turso);
+await lojas.carregar();
 
 function mostrar(l) {
   const u = lojas.uso(l);
@@ -74,6 +80,7 @@ try {
       console.log('Comandos: listar | criar <código> --nome --dominios --plano [--extra sim] | plano | extra | dominios | nome | ativar | desativar | relatorio <código> [AAAA-MM]');
       console.log(`Planos: ${Object.entries(PLANOS).map(([k, p]) => `${k} (${p.provas} provas, ${reais(p.preco)})`).join(', ')}`);
   }
+  await lojas.esvaziar();
 } catch (e) {
   console.error(`Erro: ${e.message}`);
   process.exit(1);

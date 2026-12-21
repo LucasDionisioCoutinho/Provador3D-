@@ -101,7 +101,7 @@ O arquivo `render.yaml` na raiz do repositório já descreve o serviço. No rend
 - `FAL_KEY`: a chave do fal.ai.
 - `LOJAS`: a lista das lojas (JSON). Para incluir, mudar de plano ou desativar uma loja, edite a variável: o servidor reinicia e aplica.
 
-Cada commit no branch publicado vira atualização no ar. O plano grátis do Render desliga depois de 15 min sem uso (volta em ~1 min) e não tem disco: o banco some ao reiniciar. As lojas voltam pela variável `LOJAS`, mas a contagem de provas do mês zera. Antes da primeira loja pagante, troque para o plano Starter e adicione um disco (`BANCO=/var/data/talyo.db`), para a contagem que vira cobrança não se perder.
+Cada commit no branch publicado vira atualização no ar. O plano grátis do Render desliga depois de 15 min sem uso (volta em ~1 min) e não tem disco: o arquivo do banco some ao reiniciar ou atualizar. Por isso cada gravação também vai para o **Turso** (SQLite na nuvem, plano grátis), e o servidor baixa tudo de lá ao subir (`src/espelho.js`). Configure `TURSO_URL` e `TURSO_TOKEN` no Render; o log de início mostra `[turso] dados carregados: ...`. Se o Turso não responder ao subir, o servidor não sobe (melhor do que contar provas do zero). O `npm run lojas` com essas variáveis mexe no banco do Turso; o servidor no ar só vê mudanças de loja depois de reiniciar. Não ponha as credenciais do Turso no `.env` do computador de desenvolvimento.
 
 ## Site de apresentação (talyoai.com.br)
 
@@ -121,7 +121,7 @@ A loja instala pela loja de aplicativos da Nuvemshop, com um clique (app #60194 
 3. `POST /nuvemshop/aviso` (assinado com HMAC do Client Secret): desinstalou ou suspendeu, a loja é desativada; voltou, é reativada.
 4. `POST /nuvemshop/privacidade` (os três avisos de LGPD do portal): pedido sobre cliente não tem o que apagar (não guardamos nada de clientes); pedido de apagar a loja remove a loja e os números dela.
 
-Configure no portal: redirecionamento `https://api.talyoai.com.br/nuvemshop/instalar` e os três avisos de privacidade em `https://api.talyoai.com.br/nuvemshop/privacidade`. No servidor: `NUVEMSHOP_APP_ID` e `NUVEMSHOP_CLIENT_SECRET`. Lojas que se instalam sozinhas precisam de banco que não some ao reiniciar (não use o Render grátis sem disco para lojas reais).
+Configure no portal: redirecionamento `https://api.talyoai.com.br/nuvemshop/instalar` e os três avisos de privacidade em `https://api.talyoai.com.br/nuvemshop/privacidade`. No servidor: `NUVEMSHOP_APP_ID` e `NUVEMSHOP_CLIENT_SECRET`. Lojas que se instalam sozinhas ficam no banco: com o Turso configurado, elas sobrevivem a reinícios.
 
 ## Colocar no site da loja
 
@@ -161,7 +161,7 @@ Registre em `motores/index.js` e use `MOTOR=meu-motor`. Para erros, lance `ErroM
 ## Privacidade (LGPD)
 
 - **Aviso antes do envio**: uma linha discreta diz que, ao clicar em Provar, a foto vai para gerar a simulação e é apagada em seguida; "Saiba mais" diz para onde ela vai (o nome dos serviços de IA vem do servidor).
-- **Registro do aceite** (`src/aceite.js`): a página manda a versão do texto que a pessoa aceitou (na demo do site, a caixa é obrigatória e o servidor recusa sem ela). Cada prova grava data e hora, versão e canal (demo ou loja), sem nada da pessoa; `npm run lojas -- aceites 2026-12` lista os registros com o texto de cada versão. Mudou o texto? Crie uma versão nova, não edite a antiga. No Render grátis (sem disco) esse registro some ao reiniciar; com disco, ele fica.
+- **Registro do aceite** (`src/aceite.js`): a página manda a versão do texto que a pessoa aceitou (na demo do site, a caixa é obrigatória e o servidor recusa sem ela). Cada prova grava data e hora, versão e canal (demo ou loja), sem nada da pessoa; `npm run lojas -- aceites 2026-12` lista os registros com o texto de cada versão. Mudou o texto? Crie uma versão nova, não edite a antiga. Com o Turso configurado, esse registro sobrevive a reinícios.
 - **A foto não vai para o disco**: o upload fica só na memória (`multer.memoryStorage`). O servidor tira os metadados (inclusive GPS do EXIF) antes de mandar ao motor.
 - **Apagada logo após responder**: os buffers da foto são zerados (não só largados) quando a resposta sai; o resultado é zerado depois de enviado. No navegador, as imagens somem quando o modal fecha.
 - **Logs sem imagem e sem IP**: só rota, status, tempo e tipo de erro. O limite diário usa um hash do IP com um sal que muda todo dia, e só em memória.

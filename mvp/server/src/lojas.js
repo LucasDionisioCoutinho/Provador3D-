@@ -1,6 +1,7 @@
 // Lojas clientes, uso do mês e números para o relatório, num arquivo SQLite (node:sqlite,
-// embutido no Node 22: sem banco pago e sem dependência). Em hospedagem, o arquivo precisa
-// ficar num disco que sobreviva a reinícios (BANCO=/caminho/do/disco/talyo.db).
+// embutido no Node 22: sem banco pago e sem dependência). Em hospedagem sem disco que sobreviva
+// a reinícios (Render grátis), cada gravação também vai para o Turso (espelho.js) e o servidor
+// baixa tudo de lá ao subir (carregar).
 //
 // Privacidade: aqui só há contadores por loja e por dia (quantas vezes o botão apareceu,
 // quantas provas, de qual peça). Nada de foto, IP ou identificação de cliente.
@@ -16,11 +17,8 @@ const brasilia = (d) => new Date(d.getTime() - 3 * 3600 * 1000).toISOString();
 const mesDe = (d = new Date()) => brasilia(d).slice(0, 7); // AAAA-MM
 const diaDe = (d = new Date()) => brasilia(d).slice(0, 10);
 
-export function abrirBanco(arquivo = process.env.BANCO || 'dados/talyo.db') {
-  if (arquivo !== ':memory:') fs.mkdirSync(path.dirname(path.resolve(arquivo)), { recursive: true });
-  const db = new DatabaseSync(arquivo);
-  db.exec(`
-    PRAGMA journal_mode = WAL;
+// As tabelas (as mesmas no arquivo local e no Turso).
+const ESQUEMA = [`
     CREATE TABLE IF NOT EXISTS lojas (
       id TEXT PRIMARY KEY,            -- código público que vai na tag do site (data-loja-id)
       nome TEXT NOT NULL,
@@ -29,24 +27,34 @@ export function abrirBanco(arquivo = process.env.BANCO || 'dados/talyo.db') {
       extra INTEGER NOT NULL DEFAULT 0,  -- 1 = passa do limite cobrando prova extra
       ativa INTEGER NOT NULL DEFAULT 1,
       criada_em TEXT NOT NULL
-    );
+    )`, `
     CREATE TABLE IF NOT EXISTS eventos (
       loja TEXT NOT NULL, dia TEXT NOT NULL, tipo TEXT NOT NULL, peca TEXT NOT NULL DEFAULT '',
       qtd INTEGER NOT NULL DEFAULT 0,
       PRIMARY KEY (loja, dia, tipo, peca)
-    );
+    )`, `
     -- Registro de cada concordância com o uso da foto (aceite.js). Sem dado da pessoa.
     CREATE TABLE IF NOT EXISTS aceites (
       quando TEXT NOT NULL,   -- data e hora (UTC, ISO)
       canal TEXT NOT NULL,    -- 'demo' ou o código da loja
       versao TEXT NOT NULL,   -- versão do texto aceito (TEXTOS_ACEITE)
       prova TEXT NOT NULL     -- id da prova, o mesmo dos logs
-    );
-  `);
-  return criarLojas(db);
+    )`];
+const TABELAS = { lojas: ['id', 'nome', 'dominios', 'plano', 'extra', 'ativa', 'criada_em'], eventos: ['loja', 'dia', 'tipo', 'peca', 'qtd'], aceites: ['quando', 'canal', 'versao', 'prova'] };
+
+/**
+ * @param {string} [arquivo] caminho do SQLite local (':memory:' nos testes)
+ * @param {ReturnType<import('./espelho.js').criarEspelho>} [espelho] cópia no Turso
+ */
+export function abrirBanco(arquivo = process.env.BANCO || 'dados/talyo.db', espelho = null) {
+  if (arquivo !== ':memory:') fs.mkdirSync(path.dirname(path.resolve(arquivo)), { recursive: true });
+  const db = new DatabaseSync(arquivo);
+  db.exec('PRAGMA journal_mode = WAL;');
+  for (const sql of ESQUEMA) db.exec(sql);
+  return criarLojas(db, espelho);
 }
 
-function criarLojas(db) {
+function criarLojas(db, espelho) {
   const q = {
     loja: db.prepare('SELECT * FROM lojas WHERE id = ?'),
     todas: db.prepare('SELECT * FROM lojas ORDER BY id'),
@@ -57,11 +65,39 @@ function criarLojas(db) {
     porTipo: db.prepare('SELECT tipo, SUM(qtd) AS n FROM eventos WHERE loja = ? AND dia LIKE ? GROUP BY tipo'),
     aceite: db.prepare('INSERT INTO aceites (quando, canal, versao, prova) VALUES (?, ?, ?, ?)'),
     aceitesMes: db.prepare('SELECT quando, canal, versao, prova FROM aceites WHERE quando LIKE ? ORDER BY quando'),
+    mudar: db.prepare('UPDATE lojas SET nome = ?, dominios = ?, plano = ?, extra = ?, ativa = ? WHERE id = ?'),
+    apagarEventos: db.prepare('DELETE FROM eventos WHERE loja = ?'),
+    apagarLoja: db.prepare('DELETE FROM lojas WHERE id = ?'),
     porPeca: db.prepare("SELECT peca, SUM(qtd) AS n FROM eventos WHERE loja = ? AND dia LIKE ? AND tipo = 'provou' GROUP BY peca ORDER BY n DESC LIMIT ?"),
   };
+  // Grava no arquivo local e manda a mesma gravação para o Turso (se houver).
+  const gravar = (stmt, args) => { stmt.run(...args); espelho?.gravar(stmt.sourceSQL, args); };
   const ler = (l) => l && { ...l, dominios: l.dominios.split(',').filter(Boolean), extra: !!l.extra, ativa: !!l.ativa };
 
   return {
+    /**
+     * Baixa do Turso tudo o que já foi gravado (ao subir o servidor). O Turso é a fonte da
+     * verdade: as tabelas locais são substituídas pelo conteúdo de lá.
+     */
+    async carregar() {
+      if (!espelho) return { lojas: q.todas.all().length };
+      await espelho.consultar(ESQUEMA.map((sql) => ({ sql })));
+      const nomes = Object.keys(TABELAS);
+      const resultados = await espelho.consultar(nomes.map((t) => ({ sql: `SELECT ${TABELAS[t].join(', ')} FROM ${t}` })));
+      db.exec('BEGIN');
+      try {
+        nomes.forEach((t, i) => {
+          db.exec(`DELETE FROM ${t}`);
+          const ins = db.prepare(`INSERT INTO ${t} (${TABELAS[t].join(', ')}) VALUES (${TABELAS[t].map(() => '?').join(', ')})`);
+          for (const linha of resultados[i]) ins.run(...TABELAS[t].map((c) => linha[c]));
+        });
+        db.exec('COMMIT');
+      } catch (e) { db.exec('ROLLBACK'); throw e; }
+      return Object.fromEntries(nomes.map((t, i) => [t, resultados[i].length]));
+    },
+    /** Espera as gravações pendentes chegarem ao Turso (scripts, antes de sair). */
+    esvaziar: () => espelho?.esvaziar(),
+
     buscar: (id) => ler(q.loja.get(String(id || ''))),
     listar: () => q.todas.all().map(ler),
 
@@ -70,7 +106,7 @@ function criarLojas(db) {
       if (!planoValido(plano)) throw new Error(`plano inválido: use ${Object.keys(PLANOS).join(', ')}`);
       const lista = normalizarDominios(dominios);
       if (!lista.length) throw new Error('informe ao menos um domínio (ex.: minhaloja.com.br)');
-      q.inserir.run(id, String(nome || id), lista.join(','), plano, extra ? 1 : 0, new Date().toISOString());
+      gravar(q.inserir, [id, String(nome || id), lista.join(','), plano, extra ? 1 : 0, new Date().toISOString()]);
       return this.buscar(id);
     },
 
@@ -86,8 +122,7 @@ function criarLojas(db) {
         extra: campos.extra !== undefined ? (campos.extra ? 1 : 0) : atual.extra,
         ativa: campos.ativa !== undefined ? (campos.ativa ? 1 : 0) : atual.ativa,
       };
-      db.prepare('UPDATE lojas SET nome = ?, dominios = ?, plano = ?, extra = ?, ativa = ? WHERE id = ?')
-        .run(novo.nome, novo.dominios, novo.plano, novo.extra, novo.ativa, id);
+      gravar(q.mudar, [novo.nome, novo.dominios, novo.plano, novo.extra, novo.ativa, id]);
       return this.buscar(id);
     },
 
@@ -111,19 +146,19 @@ function criarLojas(db) {
      * ficam: não têm dado de ninguém e são a prova de que cada foto foi enviada com concordância.
      */
     apagar(id) {
-      db.prepare('DELETE FROM eventos WHERE loja = ?').run(id);
-      db.prepare('DELETE FROM lojas WHERE id = ?').run(id);
+      gravar(q.apagarEventos, [id]);
+      gravar(q.apagarLoja, [id]);
     },
 
     registrarAceite(canal, versao, prova, quando = new Date()) {
-      q.aceite.run(quando.toISOString(), String(canal).slice(0, 40), String(versao).slice(0, 40), String(prova).slice(0, 16));
+      gravar(q.aceite, [quando.toISOString(), String(canal).slice(0, 40), String(versao).slice(0, 40), String(prova).slice(0, 16)]);
     },
     /** Aceites de um mês (AAAA-MM, em UTC), para mostrar em caso de questionamento. */
     aceites: (mes = new Date().toISOString().slice(0, 7)) => q.aceitesMes.all(`${mes}%`),
 
     registrar(loja, tipo, peca = '', quando = new Date()) {
       if (!EVENTOS.includes(tipo)) return;
-      q.evento.run(loja, diaDe(quando), tipo, String(peca).slice(0, 120));
+      gravar(q.evento, [loja, diaDe(quando), tipo, String(peca).slice(0, 120)]);
     },
 
     /** Situação do mês: provas feitas, limite do plano e se ainda pode provar. */
