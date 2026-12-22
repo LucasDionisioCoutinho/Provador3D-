@@ -344,7 +344,7 @@ test('lojas: limite do plano no mês; com "extra" continua e cobra a prova a mai
   assert.equal((await provarNaLoja(base, { loja: 'loja-a', origem })).status, 200, 'com extra, segue');
   const rel = lojas.relatorio(lojas.buscar('loja-a'));
   assert.equal(rel.provou, 201);
-  assert.deepEqual(rel.cobranca, { plano: 199.9, extras: 1, valorExtras: 1.5, total: 201.4 });
+  assert.deepEqual(rel.cobranca, { plano: 149.9, extras: 1, valorExtras: 1.5, total: 151.4 });
 });
 
 test('lojas: falha do motor não conta no plano; eventos do widget entram no relatório', async () => {

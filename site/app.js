@@ -7,7 +7,9 @@ const LOCAL = /^(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172
 const API = LOCAL ? `http://${location.hostname}:3001` : 'https://api.vestiia.com.br';
 // Chave pública do Cloudflare Turnstile ("não sou um robô"); a secreta fica só no servidor (TURNSTILE_SECRET).
 const TURNSTILE_SITEKEY = LOCAL ? '1x00000000000000000000AA' : '0x4AAAAAAG4TTlFFebSECwYH';
-const WHATSAPP = '5511916776355';
+// Dois WhatsApp: comercial (planos, teste grátis) e implantação/suporte (instalar, dúvidas técnicas).
+// Botão sem data-wa-para vai para o comercial.
+const WHATSAPP = { comercial: '5511940387779', suporte: '5511916776355' };
 
 // Peças da demonstração (criadas por IA). "exemplo": a foto de exemplo que combina com a peça;
 // "resultado": a prova já pronta com ela, para a foto de exemplo não gastar nada.
@@ -27,7 +29,7 @@ const reduzir = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- WhatsApp ---------- */
 for (const a of $$('[data-wa]')) {
-  a.href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(a.dataset.wa)}`;
+  a.href = `https://wa.me/${WHATSAPP[a.dataset.waPara] || WHATSAPP.comercial}?text=${encodeURIComponent(a.dataset.wa)}`;
   a.target = '_blank';
   a.rel = 'noopener';
 }

@@ -189,7 +189,7 @@ h1 { font-size: clamp(2.1rem, 8vw, 3.6rem); }
 .cartoes p { margin: 0; color: var(--suave); }
 
 /* Planos */
-.teste-gratis { display: grid; gap: 1rem; align-items: center; padding: 1.5rem; margin-bottom: 1.5rem; border-radius: var(--raio); background: var(--marca-fundo); border: 1px solid #ecd3c1; }
+.teste-gratis { display: grid; gap: 1rem; align-items: center; padding: 1.5rem; margin-bottom: 1.5rem; border-radius: var(--raio); background: var(--marca-fundo); border: 1px solid #dcc6ff; }
 .teste-gratis > .icone { width: 2.5rem; height: 2.5rem; color: var(--marca-forte); }
 .teste-gratis h3 { margin-bottom: .25rem; }
 .teste-gratis p { margin: 0; color: var(--texto); }
@@ -200,6 +200,8 @@ h1 { font-size: clamp(2.1rem, 8vw, 3.6rem); }
 .preco { margin: 0; font-family: var(--titulo); font-weight: 700; font-size: 2.4rem; line-height: 1; color: var(--tinta); letter-spacing: -.03em; }
 .preco small { font-size: .95rem; font-weight: 600; color: var(--suave); letter-spacing: 0; }
 .preco small:first-child { margin-right: .2rem; vertical-align: .9rem; }
+.preco-consulta { font-size: 1.9rem; line-height: 1.26; }
+.lancamento { display: inline-block; margin-right: .3rem; padding: .15rem .6rem; border-radius: 999px; background: var(--marca-fundo); color: var(--marca-escuro); font-weight: 600; font-size: .9em; }
 .centavos { font-size: 1.2rem; vertical-align: .9rem; }
 .provas { margin: 1rem 0 .1rem; }
 .provas b { color: var(--tinta); }
@@ -234,6 +236,7 @@ h1 { font-size: clamp(2.1rem, 8vw, 3.6rem); }
 .rodape-grade { display: grid; gap: 1.5rem; }
 .rodape-logo { width: 150px; margin-bottom: .75rem; }
 .rodape-links { list-style: none; padding: 0; margin: 0; display: grid; gap: .6rem; }
+.rodape-rotulo { display: block; font-size: .75rem; letter-spacing: .04em; text-transform: uppercase; color: #8a8a98; }
 .rodape a { color: #e4e4ec; text-decoration: none; }
 .rodape a:hover { color: var(--marca-claro); text-decoration: underline; }
 .rodape-final { margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid rgb(255 255 255 / .1); font-size: .8rem; color: #8a8a98; }

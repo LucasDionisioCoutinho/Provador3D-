@@ -82,10 +82,10 @@ npm run lojas -- desativar minha-loja            # ou ativar
 |---|---|---|
 | `teste` | 30 | grátis (teste do site) |
 | `piloto` | 150 | grátis (piloto combinado, 30 dias) |
-| `start` | 80 | R$ 99 |
-| `essencial` | 200 | R$ 199,90 |
-| `profissional` | 500 | R$ 449,90 |
-| `avancado` | 1.500 | R$ 1.149,90 |
+| `start` | 80 | R$ 79,90 |
+| `essencial` | 200 | R$ 149,90 |
+| `profissional` | 500 | R$ 299,90 |
+| `avancado` | 1.500 | R$ 799,90 (no site: sob consulta) |
 | prova extra | — | R$ 1,50 |
 
 **Avisos para você:** quando uma loja do `teste` (ou `piloto`) chega a 50% e a 100% das provas, e uma loja paga a 80% e a 100%, o servidor manda um aviso para `AVISO_URL` (ex.: um tópico do [ntfy.sh](https://ntfy.sh), grátis: instale o app ntfy no celular e inscreva-se no mesmo tópico). Sem `AVISO_URL`, o aviso só aparece no log.
