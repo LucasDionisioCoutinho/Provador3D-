@@ -201,7 +201,6 @@ h1 { font-size: clamp(2.1rem, 8vw, 3.6rem); }
 .preco small { font-size: .95rem; font-weight: 600; color: var(--suave); letter-spacing: 0; }
 .preco small:first-child { margin-right: .2rem; vertical-align: .9rem; }
 .preco-consulta { font-size: 1.9rem; line-height: 1.26; }
-.lancamento { display: inline-block; margin-right: .3rem; padding: .15rem .6rem; border-radius: 999px; background: var(--marca-fundo); color: var(--marca-escuro); font-weight: 600; font-size: .9em; }
 .centavos { font-size: 1.2rem; vertical-align: .9rem; }
 .provas { margin: 1rem 0 .1rem; }
 .provas b { color: var(--tinta); }
