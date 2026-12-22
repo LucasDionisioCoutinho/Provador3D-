@@ -57,8 +57,8 @@ export function criarApp(opcoes = {}) {
   // uma loja ativa, vinda do domínio dela. Sem isso (desenvolvimento), a demonstração funciona solta.
   const lojas = opcoes.lojas || abrirBanco(opcoes.banco);
   const exigirLoja = opcoes.exigirLoja ?? process.env.EXIGIR_LOJA === '1';
-  // Demonstração do site da TALYO: só peças do catálogo marcadas "demo", só a partir do site.
-  const siteDemo = { dominios: (opcoes.demoOrigens ?? process.env.DEMO_ORIGENS ?? 'talyoai.com.br').split(',').map((d) => d.trim()).filter(Boolean) };
+  // Demonstração do site da Vestiia: só peças do catálogo marcadas "demo", só a partir do site.
+  const siteDemo = { dominios: (opcoes.demoOrigens ?? process.env.DEMO_ORIGENS ?? 'vestiia.com.br').split(',').map((d) => d.trim()).filter(Boolean) };
   const origemDemo = (origem) => origemDaLoja(siteDemo, origem)
     || (!exigirLoja && (!origem || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origem)));
 
@@ -178,7 +178,7 @@ export function criarApp(opcoes = {}) {
       if (demo && !aceiteValido(aceite))
         return responder(400, { erro: 'aceite', mensagem: 'Marque que concorda com o uso da foto para gerar a prova.' });
       if (demo) {
-        if (!origemDemo(req.get('Origin'))) return responder(403, { erro: 'loja', mensagem: 'A demonstração só funciona no site da TALYO AI.' });
+        if (!origemDemo(req.get('Origin'))) return responder(403, { erro: 'loja', mensagem: 'A demonstração só funciona no site da Vestiia.' });
         k = limite.chaves(req, 'demo', limite.LIMITES_DEMO);
         if (limite.motivo(k)) return responder(429, { erro: 'limite', mensagem: mensagemDemo(k) });
         if (!await ehHumano(req.body?.cf, req.ip))
@@ -292,8 +292,8 @@ export function criarApp(opcoes = {}) {
     // se não mudou): cada atualização chega às lojas em minutos. Os modelos de IA mudam pouco.
     app.use('/widget', express.static(path.join(compilado, 'widget'), { maxAge: '5m' }));
     app.use('/mediapipe', express.static(path.join(compilado, 'mediapipe'), { maxAge: '1h' }));
-    const siteTalyo = process.env.SITE_URL || 'https://talyoai.com.br';
-    app.get('/', (req, res) => res.redirect(302, siteTalyo));
+    const siteDaMarca = process.env.SITE_URL || 'https://vestiia.com.br';
+    app.get('/', (req, res) => res.redirect(302, siteDaMarca));
   } else if (fs.existsSync(compilado)) app.use(express.static(compilado));
 
   return app;

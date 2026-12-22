@@ -7,7 +7,7 @@ import { buscarCatalogo, buscarLimite, provar } from './api.js';
  * @param {{ aberto: boolean, onFechar: () => void, api?: string, roupaInicial?: string, loja?: string,
  *   pecaExterna?: { nome: string, imagem: string, url: string, tipo: 'upper'|'lower'|'overall' } }} props
  *   pecaExterna: a peça lida da página de produto da loja (sem catálogo no servidor).
- *   marca: mostra a assinatura discreta "Provador por TALYO AI" no rodapé.
+ *   marca: mostra a assinatura discreta "Provador por Vestiia" no rodapé.
  *   onProvou: chamada quando uma prova fica pronta (o embed usa para o relatório da loja).
  *   compra: em página de produto da loja, { tamanhos(), comprar(tamanho) } para escolher o
  *     tamanho e pôr no carrinho direto do resultado (usa o "Comprar" da própria loja).
@@ -246,7 +246,7 @@ export function Provador({ aberto, onFechar, api = '', roupaInicial, pecaExterna
           </details>
         </section>
       )}
-      {marca && <p className="pv-marca">Provador por <b>TALYO AI</b></p>}
+      {marca && <p className="pv-marca">Provador por <b>Vestiia</b></p>}
     </dialog>
   );
 }

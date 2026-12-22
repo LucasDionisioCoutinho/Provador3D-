@@ -6,7 +6,7 @@ import crypto from 'node:crypto';
 
 const POR_VISITANTE = Number(process.env.LIMITE_DIARIO || 5);
 const POR_IP = Number(process.env.LIMITE_DIARIO_IP || 30);
-// Demonstração do site (talyoai.com.br): quem paga é a TALYO, então o limite é bem menor,
+// Demonstração do site (vestiia.com.br): quem paga é a Vestiia, então o limite é bem menor,
 // e há um teto do dia somando todo mundo.
 export const LIMITES_DEMO = {
   POR_VISITANTE: Number(process.env.DEMO_LIMITE || 2),

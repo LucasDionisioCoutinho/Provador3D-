@@ -1,10 +1,10 @@
-// TALYO AI · site: links do WhatsApp, antes/depois arrastável e a demonstração ao vivo.
+// Vestiia · site: links do WhatsApp, antes/depois arrastável e a demonstração ao vivo.
 
 // Testando no computador ou no celular pela rede de casa (localhost, 192.168.x.x…): usa o
 // servidor da própria máquina e a chave de teste da Cloudflare (sempre aprova). No ar: o do Render.
 const LOCAL = /^(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)$/.test(location.hostname);
-// Servidor do provador (no Render; https://talyo-provador.onrender.com também funciona).
-const API = LOCAL ? `http://${location.hostname}:3001` : 'https://api.talyoai.com.br';
+// Servidor do provador (no Render).
+const API = LOCAL ? `http://${location.hostname}:3001` : 'https://api.vestiia.com.br';
 // Chave pública do Cloudflare Turnstile ("não sou um robô"); a secreta fica só no servidor (TURNSTILE_SECRET).
 const TURNSTILE_SITEKEY = LOCAL ? '1x00000000000000000000AA' : '0x4AAAAAAG4TTlFFebSECwYH';
 const WHATSAPP = '5511916776355';
@@ -71,8 +71,8 @@ const depois = $('#depois-acoes');
 // Id aleatório deste navegador, só para o limite diário da demo (não identifica a pessoa).
 const visitante = (() => {
   try {
-    let id = localStorage.getItem('talyo-demo');
-    if (!id) localStorage.setItem('talyo-demo', (id = crypto.randomUUID()));
+    let id = localStorage.getItem('vestiia-demo');
+    if (!id) localStorage.setItem('vestiia-demo', (id = crypto.randomUUID()));
     return id;
   } catch { return ''; }
 })();
@@ -262,7 +262,7 @@ botaoProvar.addEventListener('click', async () => {
     comecarEspera();
     await new Promise((r) => setTimeout(r, reduzir ? 1200 : 2600));
     terminarEspera();
-    mostrarResultado(peca.resultado, 'Prova feita pela TALYO AI com a foto de exemplo.');
+    mostrarResultado(peca.resultado, 'Prova feita pela Vestiia com a foto de exemplo.');
     return;
   }
 

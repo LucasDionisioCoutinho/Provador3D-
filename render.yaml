@@ -42,7 +42,7 @@ services:
         value: "30"
       # Demonstração do site: de onde pode ser chamada, provas por pessoa, por IP e teto do dia.
       - key: DEMO_ORIGENS
-        value: talyoai.com.br,talyo-site.onrender.com
+        value: vestiia.com.br,talyo-site.onrender.com
       - key: DEMO_LIMITE
         value: "2"
       - key: DEMO_LIMITE_IP
@@ -59,7 +59,7 @@ services:
       - key: NUVEMSHOP_CLIENT_SECRET
         sync: false
 
-  # Site de apresentação (talyoai.com.br): só arquivos estáticos. Site estático é grátis no
+  # Site de apresentação (vestiia.com.br): só arquivos estáticos. Site estático é grátis no
   # Render e não gasta as horas do plano free.
   - type: web
     name: talyo-site

@@ -10,7 +10,7 @@
 //   data-cor="#ff6a00"      cor do botão e dos destaques do provador (padrão: a cor do texto da loja)
 //   data-estilo="cheio"     botão preenchido na cor; o padrão é "contorno"
 //   data-texto="Provar"     texto do botão (padrão: "Provar em mim")
-//   data-marca="off"        esconde a assinatura "Provador por TALYO AI" no rodapé
+//   data-marca="off"        esconde a assinatura "Provador por Vestiia" no rodapé
 // Sem data-cor, a cor é copiada do botão "Comprar" da loja; a fonte já é a do site.
 // Também funciona com botões manuais: <button data-provador-roupa="id-do-catalogo">Provar em mim</button>
 import { createRoot } from 'react-dom/client';

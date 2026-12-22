@@ -1,5 +1,5 @@
 // Confere o "não sou um robô" (Cloudflare Turnstile, grátis) da demonstração do site.
-// Cada prova da demo custa para a TALYO: o captcha impede que um robô gaste o teto do dia.
+// Cada prova da demo custa para a Vestiia: o captcha impede que um robô gaste o teto do dia.
 // Sem TURNSTILE_SECRET (desenvolvimento), não confere.
 const URL_TURNSTILE = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 

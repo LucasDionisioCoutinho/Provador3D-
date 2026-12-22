@@ -419,7 +419,7 @@ test('teste grátis: 30 provas; aviso ao dono com metade usada e no fim, uma vez
   assert.equal((await provarNaLoja(base, { loja: 'loja-t', origem })).status, 429, 'a 31ª não');
 });
 
-async function provarNaDemo(base, { roupa = 'demo-camisa-listrada', origem = 'https://talyoai.com.br', id, cf, aceite = 'demo-2026-12-19' } = {}) {
+async function provarNaDemo(base, { roupa = 'demo-camisa-listrada', origem = 'https://vestiia.com.br', id, cf, aceite = 'demo-2026-12-19' } = {}) {
   const form = new FormData();
   form.append('roupa', roupa);
   if (aceite) form.append('aceite', aceite);
@@ -431,7 +431,7 @@ async function provarNaDemo(base, { roupa = 'demo-camisa-listrada', origem = 'ht
   return { status: r.status, corpo: (r.headers.get('content-type') || '').includes('json') ? await r.json() : null };
 }
 
-test('demo do site: só do site da TALYO, só peças da demo, 2 por pessoa e teto do dia', async () => {
+test('demo do site: só do site da Vestiia, só peças da demo, 2 por pessoa e teto do dia', async () => {
   const salvo = { ...LIMITES_DEMO };
   Object.assign(LIMITES_DEMO, { POR_IP: 100, TETO_DIA: 3 }); // os testes saem todos do mesmo IP
   try {
@@ -443,7 +443,7 @@ test('demo do site: só do site da TALYO, só peças da demo, 2 por pessoa e tet
     assert.ok(!catalogo.some((r) => r.id.startsWith('demo-')), 'peças da demo não aparecem no catálogo das lojas');
 
     assert.equal((await provarNaDemo(base, { id: 'ana' })).status, 200);
-    assert.equal((await provarNaDemo(base, { id: 'ana', origem: 'https://www.talyoai.com.br', roupa: 'demo-vestido-terracota' })).status, 200, 'www. vale');
+    assert.equal((await provarNaDemo(base, { id: 'ana', origem: 'https://www.vestiia.com.br', roupa: 'demo-vestido-terracota' })).status, 200, 'www. vale');
     const terceira = await provarNaDemo(base, { id: 'ana' });
     assert.equal(terceira.status, 429);
     assert.match(terceira.corpo.mensagem, /2 provas grátis de hoje.*WhatsApp/);
@@ -452,7 +452,7 @@ test('demo do site: só do site da TALYO, só peças da demo, 2 por pessoa e tet
     const fechada = await provarNaDemo(base, { id: 'bia' });
     assert.equal(fechada.status, 429);
     assert.match(fechada.corpo.mensagem, /fechou por hoje/);
-    const info = await (await fetch(`${base}/api/demo`, { headers: { Origin: 'https://talyoai.com.br', 'X-Visitante': 'caio' } })).json();
+    const info = await (await fetch(`${base}/api/demo`, { headers: { Origin: 'https://vestiia.com.br', 'X-Visitante': 'caio' } })).json();
     assert.deepEqual(info, { restantes: 0, porDia: 2, motivo: 'teto' }, 'quem chega depois já sabe que fechou');
     assert.ok(logs.some((l) => l.includes('[aviso]') && l.includes('teto de hoje')), 'o dono é avisado');
   } finally {
@@ -496,7 +496,7 @@ test('produção: o endereço do servidor leva ao site; a lojinha de teste não 
   const base = await subirComLojas(abrirBanco(':memory:'));
   const raiz = await fetch(`${base}/`, { redirect: 'manual' });
   assert.equal(raiz.status, 302);
-  assert.equal(raiz.headers.get('location'), 'https://talyoai.com.br');
+  assert.equal(raiz.headers.get('location'), 'https://vestiia.com.br');
   assert.equal((await fetch(`${base}/index.html`)).status, 404, 'página de teste');
   assert.equal((await fetch(`${base}/assets/x.js`)).status, 404, 'arquivos da página de teste');
   const widget = await fetch(`${base}/widget/provador-widget.js`);
@@ -543,10 +543,10 @@ test('nuvemshop: instalar cadastra a loja no teste grátis, pede o aviso de desi
   const base = await subirComNuvemshop(lojas, http);
   const r = await fetch(`${base}/nuvemshop/instalar?code=abc`, { redirect: 'manual' });
   assert.equal(r.status, 302);
-  assert.equal(r.headers.get('location'), 'https://talyoai.com.br/instalado.html');
+  assert.equal(r.headers.get('location'), 'https://vestiia.com.br/instalado.html');
   assert.deepEqual(pedidos[0].corpo, { client_id: '60194', client_secret: 'segredo-teste', grant_type: 'authorization_code', code: 'abc' });
   assert.equal(pedidos[1].token, 'tok-123');
-  assert.deepEqual(pedidos[2].corpo, { event: 'app/uninstalled', url: 'https://api.talyoai.com.br/nuvemshop/aviso' });
+  assert.deepEqual(pedidos[2].corpo, { event: 'app/uninstalled', url: 'https://api.vestiia.com.br/nuvemshop/aviso' });
 
   const loja = lojas.buscar('ns-555');
   assert.equal(loja.nome, 'Loja Nova');
@@ -565,7 +565,7 @@ test('nuvemshop: falha na instalação leva à página de erro; sem código tamb
   const base = await subirComNuvemshop(lojas, nuvemshopFalsa({ falhar: true }).http);
   for (const q of ['?code=abc', '']) {
     const r = await fetch(`${base}/nuvemshop/instalar${q}`, { redirect: 'manual' });
-    assert.equal(r.headers.get('location'), 'https://talyoai.com.br/instalado.html?erro=1');
+    assert.equal(r.headers.get('location'), 'https://vestiia.com.br/instalado.html?erro=1');
   }
   assert.equal(lojas.listar().length, 0);
 }));

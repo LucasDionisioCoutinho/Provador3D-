@@ -103,14 +103,14 @@ O arquivo `render.yaml` na raiz do repositório já descreve o serviço. No rend
 
 Cada commit no branch publicado vira atualização no ar. O plano grátis do Render desliga depois de 15 min sem uso (volta em ~1 min) e não tem disco: o arquivo do banco some ao reiniciar ou atualizar. Por isso cada gravação também vai para o **Turso** (SQLite na nuvem, plano grátis), e o servidor baixa tudo de lá ao subir (`src/espelho.js`). Configure `TURSO_URL` e `TURSO_TOKEN` no Render; o log de início mostra `[turso] dados carregados: ...`. Se o Turso não responder ao subir, o servidor não sobe (melhor do que contar provas do zero). O `npm run lojas` com essas variáveis mexe no banco do Turso; o servidor no ar só vê mudanças de loja depois de reiniciar. Não ponha as credenciais do Turso no `.env` do computador de desenvolvimento.
 
-## Site de apresentação (talyoai.com.br)
+## Site de apresentação (vestiia.com.br)
 
 Fica em `site/` na raiz do repositório: HTML, CSS e JS puros, sem build. O `render.yaml` publica como site estático (`talyo-site`, grátis). Para ver no computador, abra com qualquer servidor de arquivos (ex.: `npx serve site`) com a API rodando em `localhost:3001`.
 
 A demonstração ao vivo tem duas opções:
 
 - **Foto de exemplo:** mostra provas já prontas (`site/img/resultado-*.webp`), sem gastar nada. As pessoas e as peças foram criadas por IA.
-- **Foto da pessoa:** chama `POST /api/demo/provar`, que só aceita as peças marcadas `"demo": true` no `catalogo.json` e só vem dos domínios em `DEMO_ORIGENS`. Limites: `DEMO_LIMITE` por pessoa e `DEMO_LIMITE_IP` por IP no dia, e `DEMO_TETO_DIA` somando todo mundo (quem paga é a TALYO; ao bater o teto, chega um aviso). Com `TURNSTILE_SECRET` (Cloudflare Turnstile, grátis), exige o "não sou um robô"; a chave pública vai em `TURNSTILE_SITEKEY`, no topo de `site/app.js`.
+- **Foto da pessoa:** chama `POST /api/demo/provar`, que só aceita as peças marcadas `"demo": true` no `catalogo.json` e só vem dos domínios em `DEMO_ORIGENS`. Limites: `DEMO_LIMITE` por pessoa e `DEMO_LIMITE_IP` por IP no dia, e `DEMO_TETO_DIA` somando todo mundo (quem paga é a Vestiia; ao bater o teto, chega um aviso). Com `TURNSTILE_SECRET` (Cloudflare Turnstile, grátis), exige o "não sou um robô"; a chave pública vai em `TURNSTILE_SITEKEY`, no topo de `site/app.js`.
 
 ## Aplicativo da Nuvemshop
 
@@ -121,7 +121,7 @@ A loja instala pela loja de aplicativos da Nuvemshop, com um clique (app #60194 
 3. `POST /nuvemshop/aviso` (assinado com HMAC do Client Secret): desinstalou ou suspendeu, a loja é desativada; voltou, é reativada.
 4. `POST /nuvemshop/privacidade` (os três avisos de LGPD do portal): pedido sobre cliente não tem o que apagar (não guardamos nada de clientes); pedido de apagar a loja remove a loja e os números dela.
 
-Configure no portal: redirecionamento `https://api.talyoai.com.br/nuvemshop/instalar` e os três avisos de privacidade em `https://api.talyoai.com.br/nuvemshop/privacidade`. No servidor: `NUVEMSHOP_APP_ID` e `NUVEMSHOP_CLIENT_SECRET`. Lojas que se instalam sozinhas ficam no banco: com o Turso configurado, elas sobrevivem a reinícios.
+Configure no portal: redirecionamento `https://api.vestiia.com.br/nuvemshop/instalar` e os três avisos de privacidade em `https://api.vestiia.com.br/nuvemshop/privacidade`. No servidor: `NUVEMSHOP_APP_ID` e `NUVEMSHOP_CLIENT_SECRET`. Lojas que se instalam sozinhas ficam no banco: com o Turso configurado, elas sobrevivem a reinícios.
 
 ## Colocar no site da loja
 
@@ -132,7 +132,7 @@ Configure no portal: redirecionamento `https://api.talyoai.com.br/nuvemshop/inst
 <button data-provador-roupa="camiseta-lisa">Provar em mim</button>
 ```
 
-**Na Nuvemshop**, só a tag `<script>` basta: o botão "Provar em mim" aparece sozinho abaixo do "Comprar" nas páginas de produto de roupa (lê o nome e a foto da própria página; tênis, acessórios e infantil ficam de fora). A janela copia a cor do botão "Comprar", a fonte e o arredondamento da loja. Opções na tag: `data-loja="Nome"` (nome mostrado na janela; o padrão é o do cadastro), `data-cor="#ff6a00"`, `data-estilo="cheio"`, `data-texto="Provar"`, `data-auto="off"` (sem botão automático) e `data-marca="off"` (sem "Provador por TALYO AI" no rodapé).
+**Na Nuvemshop**, só a tag `<script>` basta: o botão "Provar em mim" aparece sozinho abaixo do "Comprar" nas páginas de produto de roupa (lê o nome e a foto da própria página; tênis, acessórios e infantil ficam de fora). A janela copia a cor do botão "Comprar", a fonte e o arredondamento da loja. Opções na tag: `data-loja="Nome"` (nome mostrado na janela; o padrão é o do cadastro), `data-cor="#ff6a00"`, `data-estilo="cheio"`, `data-texto="Provar"`, `data-auto="off"` (sem botão automático) e `data-marca="off"` (sem "Provador por Vestiia" no rodapé).
 
 Qualquer elemento com `data-provador-roupa="<id do catálogo>"` abre o modal com a peça escolhida. Por JavaScript: `window.Provador.abrir('camiseta-lisa')`. Com `data-loja-id`, o servidor confere o domínio pelo cadastro da loja; `ORIGENS_PERMITIDAS` pode ficar `*`.
 

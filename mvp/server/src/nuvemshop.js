@@ -7,14 +7,14 @@
 // automática"; o arquivo é mvp/nuvemshop/carregador.js), que carrega o widget com a loja "ns-<id>".
 //
 // Variáveis: NUVEMSHOP_APP_ID, NUVEMSHOP_CLIENT_SECRET (painel do app no portal de parceiros),
-// API_URL (endereço público deste servidor) e SITE_URL (site da TALYO).
+// API_URL (endereço público deste servidor) e SITE_URL (site da Vestiia).
 import crypto from 'node:crypto';
 import express from 'express';
 import { enviarAviso } from './avisos.js';
 
 const URL_TOKEN = 'https://www.tiendanube.com/apps/authorize/token';
 const URL_API = 'https://api.tiendanube.com/2025-03';
-const AGENTE = 'TALYO AI (contato@talyoai.com.br)'; // a Nuvemshop pede nome do app e e-mail do parceiro
+const AGENTE = 'Vestiia (contato@vestiia.com.br)'; // a Nuvemshop pede nome do app e e-mail do parceiro
 
 const log = (...a) => console.log(new Date().toISOString(), ...a);
 export const idDaLoja = (storeId) => `ns-${String(storeId).replace(/\D/g, '')}`;
@@ -27,7 +27,7 @@ export function assinaturaValida(corpo, assinatura, segredo) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
-/** Dados da loja na Nuvemshop -> cadastro da TALYO. */
+/** Dados da loja na Nuvemshop -> cadastro da Vestiia. */
 export function lojaDaNuvemshop(dados) {
   const nome = typeof dados.name === 'object' && dados.name
     ? dados.name.pt || Object.values(dados.name).find(Boolean)
@@ -54,8 +54,8 @@ async function chamar(url, { metodo = 'GET', token, corpo } = {}) {
 export function rotasNuvemshop({ lojas, http = chamar }) {
   const rotas = express.Router();
   const segredo = () => process.env.NUVEMSHOP_CLIENT_SECRET;
-  const site = () => process.env.SITE_URL || 'https://talyoai.com.br';
-  const api = () => process.env.API_URL || 'https://api.talyoai.com.br';
+  const site = () => process.env.SITE_URL || 'https://vestiia.com.br';
+  const api = () => process.env.API_URL || 'https://api.vestiia.com.br';
 
   rotas.get('/instalar', async (req, res) => {
     const codigo = String(req.query.code || '').slice(0, 200);

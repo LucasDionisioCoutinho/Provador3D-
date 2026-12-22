@@ -1,4 +1,4 @@
-// Avisos para o dono da TALYO quando uma loja chega a uma parte do limite do mês
+// Avisos para o dono da Vestiia quando uma loja chega a uma parte do limite do mês
 // (ex.: teste grátis com metade usada = hora de oferecer o plano pago).
 //
 // AVISO_URL: endereço que recebe o texto por POST. O mais simples é um tópico do ntfy.sh
@@ -26,7 +26,7 @@ export function conferirAviso(loja, uso, enviar = enviarAviso) {
   return null;
 }
 
-export function enviarAviso(texto, titulo = 'TALYO AI') {
+export function enviarAviso(texto, titulo = 'Vestiia') {
   log(`[aviso] ${texto}`);
   const url = process.env.AVISO_URL;
   if (!url) return;

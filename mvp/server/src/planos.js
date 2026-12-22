@@ -1,7 +1,7 @@
-// Planos da TALYO AI (preços de dez/2026). "provas" = imagens entregues por mês; prova que
+// Planos da Vestiia (preços de dez/2026). "provas" = imagens entregues por mês; prova que
 // falha ou que o próprio sistema refaz não conta. Ao passar do limite, a loja escolhe:
 // o botão some até virar o mês, ou cada prova a mais é cobrada a PRECO_EXTRA.
-// "avisos": frações do limite em que o dono da TALYO recebe um aviso (avisos.js).
+// "avisos": frações do limite em que o dono da Vestiia recebe um aviso (avisos.js).
 export const PLANOS = {
   // Teste grátis do site: 30 provas. Com metade usada, é hora de oferecer o plano pago.
   teste: { nome: 'Teste grátis', provas: 30, preco: 0, avisos: [0.5, 1] },
