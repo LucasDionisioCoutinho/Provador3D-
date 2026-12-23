@@ -1,0 +1,99 @@
+/* Página "Provador instalado". Usa as variáveis, botões, vidro e topo de estilo.css. */
+
+/* Fundo: dois brilhos (roxo e azul) e um chão em grade correndo, só com CSS. */
+.fundo { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.brilho { position: absolute; border-radius: 50%; filter: blur(80px); opacity: .55; }
+.brilho-1 { width: 60vmax; height: 60vmax; left: 50%; top: -28vmax; transform: translateX(-50%); background: radial-gradient(circle, rgb(122 0 255 / .7), transparent 65%); }
+.brilho-2 { width: 40vmax; height: 40vmax; right: -14vmax; bottom: -10vmax; background: radial-gradient(circle, rgb(0 163 255 / .45), transparent 65%); }
+.chao {
+  position: absolute; left: -50%; right: -50%; bottom: 0; height: 130%;
+  transform: perspective(700px) rotateX(66deg); transform-origin: 50% 100%;
+  background-image:
+    linear-gradient(rgb(80 90 255 / .45) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(80 90 255 / .45) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: linear-gradient(to top, #000 20%, transparent 70%);
+  -webkit-mask-image: linear-gradient(to top, #000 20%, transparent 70%);
+  animation: correr 3s linear infinite;
+}
+@keyframes correr { to { background-position: 0 64px, 0 0; } }
+
+.pagina-instalado .topo, .pagina-instalado main { position: relative; z-index: 2; }
+.pagina-instalado .topo { position: fixed; }
+
+.instalado { min-height: 100svh; display: grid; place-items: center; padding: 6rem 1.25rem 3rem; }
+
+.cartao {
+  width: 100%; max-width: 40rem; padding: 2.25rem 1.35rem 1.9rem; text-align: center;
+  box-shadow: 0 30px 80px -30px rgb(122 0 255 / .55), 0 0 0 1px rgb(255 255 255 / .04) inset;
+  animation: surgir .8s cubic-bezier(.2, .8, .2, 1) both;
+}
+@media (min-width: 600px) { .cartao { padding: 3rem 3rem 2.5rem; } }
+@keyframes surgir { from { opacity: 0; transform: translateY(24px) scale(.98); } }
+
+/* Selo do "ok": círculo em degradê com anel pulsando e o risco se desenhando. */
+.selo-ok {
+  position: relative; display: grid; place-items: center; width: 76px; height: 76px; margin: 0 auto 1.25rem; border-radius: 50%;
+  background: linear-gradient(145deg, var(--roxo-claro), var(--roxo) 55%, var(--azul)); color: #fff;
+  box-shadow: 0 0 0 8px rgb(122 0 255 / .15), 0 12px 36px rgb(122 0 255 / .55), 0 0 40px rgb(0 163 255 / .3);
+}
+.selo-ok::after { content: ''; position: absolute; inset: -8px; border-radius: 50%; border: 2px solid rgb(0 163 255 / .55); animation: anel 2.2s ease-out .9s infinite; }
+@keyframes anel { from { transform: scale(1); opacity: .9; } to { transform: scale(1.45); opacity: 0; } }
+.selo-ok svg { width: 36px; height: 36px; }
+.risco { stroke-dasharray: 24; stroke-dashoffset: 24; animation: desenhar .6s ease-out .45s forwards; }
+@keyframes desenhar { to { stroke-dashoffset: 0; } }
+
+.cartao .sobre { margin-bottom: .35rem; }
+.cartao h1 { font-size: clamp(2rem, 8vw, 2.9rem); font-weight: 700; letter-spacing: -.04em; margin-bottom: .45rem; }
+.cartao .sub { color: var(--texto); font-size: 1.05rem; margin-bottom: 1.25rem; }
+
+.brinde {
+  display: inline-flex; align-items: center; gap: .55rem; padding: .5rem 1.1rem; margin-bottom: 1.75rem;
+  border-radius: 999px; font-weight: 600; font-size: .95rem; color: var(--gelo);
+  background: linear-gradient(var(--preto), var(--preto)) padding-box, var(--gradiente) border-box; border: 1px solid transparent;
+  box-shadow: 0 0 24px rgb(122 0 255 / .3);
+}
+.brinde svg { width: 20px; height: 20px; color: var(--azul); flex: none; }
+
+.etapas { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; gap: .7rem; text-align: left; }
+.etapas li {
+  display: grid; grid-template-columns: 2.4rem 1fr; gap: .9rem; align-items: start;
+  padding: .9rem 1rem; border: 1px solid var(--linha); border-radius: 16px; background: rgb(255 255 255 / .03);
+}
+.etapas .num {
+  display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 12px;
+  background: linear-gradient(145deg, var(--roxo), var(--azul)); color: #fff; font: 700 .95rem var(--titulo);
+  box-shadow: 0 6px 18px -6px rgb(122 0 255 / .8);
+}
+.etapas b { display: block; color: var(--gelo); font-family: var(--titulo); font-weight: 600; letter-spacing: -.01em; }
+.etapas span { color: var(--suave); font-size: .93rem; }
+
+.dica {
+  display: flex; gap: .65rem; align-items: flex-start; margin: 0 0 1.6rem; padding: .8rem 1rem; text-align: left;
+  border-radius: 14px; font-size: .9rem; color: var(--texto); background: rgb(0 163 255 / .08); border: 1px solid rgb(0 163 255 / .28);
+}
+.dica svg { width: 20px; height: 20px; flex: none; margin-top: .1rem; color: var(--azul); }
+
+.instalado .acoes { display: flex; flex-wrap: wrap; gap: .75rem; justify-content: center; }
+.instalado .acoes .botao { flex: 1 1 13rem; }
+.nota { margin: 1.4rem 0 0; font-size: .85rem; color: var(--suave); }
+
+/* Erro: selo laranja, sem anel nem risco animado. */
+.erro .selo-ok { background: linear-gradient(145deg, #ff8a5c, #d1452a); box-shadow: 0 0 0 8px rgb(255 120 80 / .14), 0 12px 36px rgb(209 69 42 / .45); }
+.erro .selo-ok::after { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .chao, .cartao, .selo-ok::after { animation: none; }
+  .risco { animation: none; stroke-dashoffset: 0; }
+}
+
+/* Tela grande: os 3 passos lado a lado, para a página caber sem rolar. */
+@media (min-width: 900px) {
+  .instalado { padding: 5.25rem 1.25rem 1.25rem; }
+  .cartao { max-width: 52rem; padding: 2.4rem 3rem 2.1rem; }
+  .selo-ok { width: 68px; height: 68px; margin-bottom: 1rem; }
+  .brinde { margin-bottom: 1.5rem; }
+  .etapas { grid-template-columns: repeat(3, 1fr); }
+  .etapas li { grid-template-columns: 1fr; gap: .6rem; padding: 1rem 1.1rem 1.1rem; }
+  .instalado .acoes .botao { flex: 0 1 15rem; }
+}
