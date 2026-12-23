@@ -2,7 +2,6 @@
 // grade que corre para a câmera. A página diz onde ficam os anéis (definirAlvo, com mundo() para
 // converter um ponto da tela) e o mouse inclina tudo de leve (mouse).
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 const ROXO = 0x7a00ff, AZUL = 0x00a3ff, GELO = 0xf5f5f7, FUNDO = 0x0b0b0f;
 
@@ -81,7 +80,7 @@ function criarChao() {
 }
 
 export function criarCena(canvas, { leve = false, parado = false } = {}) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !leve, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !leve, powerPreference: 'high-performance', alpha: false, stencil: false });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, leve ? 1.25 : 1.75));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
@@ -89,16 +88,10 @@ export function criarCena(canvas, { leve = false, parado = false } = {}) {
   const cena = new THREE.Scene();
   cena.background = new THREE.Color(FUNDO);
   cena.fog = new THREE.Fog(FUNDO, 9, 24);
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  cena.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 
   const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
   camera.position.set(0, 0, 10);
 
-  cena.add(new THREE.AmbientLight(0xffffff, 0.25));
-  const luzRoxa = new THREE.PointLight(ROXO, 40, 20); luzRoxa.position.set(-4, 2.5, 4); cena.add(luzRoxa);
-  const luzAzul = new THREE.PointLight(AZUL, 40, 20); luzAzul.position.set(4, -1.5, 4); cena.add(luzAzul);
-  const sol = new THREE.DirectionalLight(0xffffff, 1.4); sol.position.set(2, 4, 6); cena.add(sol);
 
   // Anéis e brilhos ficam num grupo só, para mover junto com o espelho.
   const conjunto = new THREE.Group();
@@ -167,10 +160,18 @@ export function criarCena(canvas, { leve = false, parado = false } = {}) {
     if (document.hidden) { rodando = false; cancelAnimationFrame(quadro); }
     else if (!parado) { rodando = true; relogio.getDelta(); laco(); }
   });
-  if (parado) { for (let i = 0; i < 3; i++) desenhar(); } else laco();
+  // Prepara os desenhos na placa de vídeo em segundo plano (onde o navegador permite), sem travar
+  // a página, e só então começa a animar. Se a aba voltou a ficar visível antes, o laço já começou.
+  renderer.compileAsync(cena, camera).catch(() => {}).then(() => {
+    if (parado) { for (let i = 0; i < 3; i++) desenhar(); } else if (!quadro) laco();
+  });
 
   return {
-    definirAlvo(a) { Object.assign(alvo, a); if (parado) { Object.assign(atual, a); desenhar(); } },
+    definirAlvo(a, imediato = false) {
+      Object.assign(alvo, a);
+      if (imediato || parado) Object.assign(atual, a);
+      if (parado) desenhar();
+    },
     mouse(x, y) { mouse.x = x; mouse.y = y; },
     // Converte um ponto da tela (-1 a 1) para o plano dos anéis; "altura" é a altura visível da tela nesse plano.
     mundo(nx, ny) {

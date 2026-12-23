@@ -1,11 +1,16 @@
 // Vestiia · versão 3D do site: rolagem suave (Lenis), animações presas à rolagem (GSAP
 // ScrollTrigger) e a cena 3D do fundo (cena.js). Quem pede ao sistema para reduzir animações vê
 // tudo parado e no lugar; sem WebGL, o fundo vira um degradê.
+import '@fontsource/figtree/latin-400.css';
+import '@fontsource/figtree/latin-500.css';
+import '@fontsource/figtree/latin-600.css';
+import '@fontsource/sora/latin-500.css';
+import '@fontsource/sora/latin-600.css';
+import '@fontsource/sora/latin-700.css';
 import './estilo.css';
 import Lenis from 'lenis';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { criarCena } from './cena.js';
 import { iniciarDemo } from './demo.js';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -22,20 +27,33 @@ for (const a of $$('[data-wa]')) {
   a.rel = 'noopener';
 }
 
-/* ---------- Cena 3D ---------- */
+/* ---------- Cena 3D ----------
+   A biblioteca 3D é o arquivo mais pesado do site, então ela só é baixada depois que a página
+   abriu e o navegador ficou livre: o texto e o espelho aparecem na hora, e o fundo 3D entra
+   suavemente em seguida (ver .cena-pronta no CSS). */
 let cena = null;
-try {
-  cena = criarCena($('#cena'), { leve: celular() || (navigator.hardwareConcurrency || 8) <= 4, parado: reduzir });
-} catch {
-  document.documentElement.classList.add('sem-webgl');
+async function iniciar3D() {
+  try {
+    const { criarCena } = await import('./cena.js');
+    cena = criarCena($('#cena'), { leve: celular() || (navigator.hardwareConcurrency || 8) <= 4, parado: reduzir });
+    posAneis(true);
+    cena.progresso(ScrollTrigger.maxScroll(window) ? window.scrollY / ScrollTrigger.maxScroll(window) : 0);
+    requestAnimationFrame(() => document.documentElement.classList.add('cena-pronta'));
+  } catch {
+    document.documentElement.classList.add('sem-webgl');
+  }
 }
+const quandoLivre = window.requestIdleCallback || ((fn) => setTimeout(fn, 300));
+if (document.readyState === 'complete') quandoLivre(iniciar3D, { timeout: 2000 });
+else window.addEventListener('load', () => quandoLivre(iniciar3D, { timeout: 2000 }), { once: true });
 
 /* ---------- Espelho da abertura ----------
    O scanner desce vestindo uma peça, sobe trocando por outra, desce voltando à foto da cliente,
    e assim por diante. Os anéis 3D giram em volta dele e somem quando a abertura sai da tela. */
 const palcoEspelho = $('.espelho-palco');
 const espelho = $('.espelho');
-const camadaBase = $('.camada-base', espelho), camadaNova = $('.camada-nova', espelho);
+// Duas camadas: a de baixo está à vista; a de cima recebe a roupa nova e é revelada pelo scanner.
+let camadaBase = $('.camada-base', espelho), camadaNova = $('.camada-nova', espelho);
 const statusEspelho = $('.espelho-status span', espelho);
 const pecaEspelho = $('.peca', espelho);
 const PASSOS = [
@@ -43,14 +61,18 @@ const PASSOS = [
   { foto: '/img/resultado-mulher-jaqueta.webp', peca: '/img/peca-jaqueta.webp', nome: 'Jaqueta jeans' },
   { foto: '/img/modelo-mulher.webp' },
 ];
-for (const p of PASSOS) { new Image().src = p.foto; if (p.peca) new Image().src = p.peca; }
+// As fotos das próximas roupas são baixadas logo que a abertura termina de carregar.
+const baixarFotos = () => { for (const p of PASSOS) { new Image().src = p.foto; if (p.peca) new Image().src = p.peca; } };
+if (document.readyState === 'complete') baixarFotos(); else window.addEventListener('load', baixarFotos, { once: true });
 
 let passo = 0, descendo = true, tweenEspelho = null, espelhoVisivel = true;
 const esperar = (seg, fn) => { tweenEspelho = gsap.delayedCall(seg, fn); if (!espelhoVisivel) tweenEspelho.pause(); };
 
-function escanear() {
+async function escanear() {
   const p = PASSOS[passo];
   camadaNova.src = p.foto;
+  // Só começa a varrer quando a foto nova já chegou (em internet lenta, não varre "no vazio").
+  try { await camadaNova.decode(); } catch { /* segue mesmo assim */ }
   espelho.classList.toggle('subindo', !descendo);
   espelho.classList.remove('pronto');
   espelho.classList.add('escaneando');
@@ -64,14 +86,16 @@ function escanear() {
   if (!espelhoVisivel) tweenEspelho.pause();
 }
 
-async function concluir() {
+function concluir() {
   const p = PASSOS[passo];
   espelho.classList.remove('escaneando');
   espelho.classList.toggle('pronto', Boolean(p.nome));
   statusEspelho.textContent = p.nome ? 'Resultado' : 'Foto da cliente';
-  // A camada de baixo recebe a foto nova antes de esconder a de cima: sem piscar.
-  camadaBase.src = p.foto;
-  try { await camadaBase.decode(); } catch { /* segue mesmo assim */ }
+  // As camadas trocam de papel: a que acabou de ser revelada passa a ser a de baixo, e a antiga
+  // vai para cima, escondida, esperando a próxima roupa. Nenhuma foto à vista é redesenhada.
+  camadaNova.classList.replace('camada-nova', 'camada-base');
+  camadaBase.classList.replace('camada-base', 'camada-nova');
+  [camadaBase, camadaNova] = [camadaNova, camadaBase];
   gsap.set(espelho, { '--y': 0 });
   passo = (passo + 1) % PASSOS.length;
   descendo = !descendo;
@@ -98,16 +122,15 @@ if (!reduzir) {
 
 // Os anéis 3D ficam centrados no espelho e do tamanho dele; somem depois da abertura.
 let aneisAbertos = true;
-const posAneis = () => {
+const posAneis = (imediato = false) => {
   if (!cena) return;
   const r = palcoEspelho.getBoundingClientRect();
   const nx = ((r.left + r.width / 2) / window.innerWidth) * 2 - 1;
   const ny = -(((r.top + r.height / 2) / window.innerHeight) * 2 - 1);
   const m = cena.mundo(nx, ny);
   const s = ((espelho.offsetHeight / window.innerHeight) * m.altura * 0.62) / 2.3;
-  cena.definirAlvo(aneisAbertos ? { x: m.x, y: m.y, s } : { x: m.x, y: m.y + 1.5, s: 0 });
+  cena.definirAlvo(aneisAbertos ? { x: m.x, y: m.y, s } : { x: m.x, y: m.y + 1.5, s: 0 }, imediato);
 };
-posAneis();
 
 window.addEventListener('pointermove', (e) => {
   if (e.pointerType !== 'mouse') return;
@@ -149,7 +172,7 @@ ScrollTrigger.create({
   onEnterBack: () => { aneisAbertos = true; posAneis(); },
 });
 ScrollTrigger.create({ start: 0, end: 'max', onUpdate: (s) => { cena?.progresso(s.progress); if (aneisAbertos) posAneis(); } });
-window.addEventListener('resize', posAneis);
+window.addEventListener('resize', () => posAneis());
 
 /* ---------- Demonstração ao vivo ---------- */
 iniciarDemo({

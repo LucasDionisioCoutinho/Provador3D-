@@ -30,7 +30,8 @@ a { color: var(--roxo-claro); }
 .gradiente { background: var(--gradiente); -webkit-background-clip: text; background-clip: text; color: transparent; }
 
 /* Cena 3D atrás de tudo */
-#cena { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; display: block; }
+#cena { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; display: block; opacity: 0; transition: opacity .9s ease; }
+.cena-pronta #cena { opacity: 1; }
 .vinheta { position: fixed; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(120% 90% at 50% 40%, transparent 55%, rgb(11 11 15 / .75) 100%); }
 .sem-webgl body { background: radial-gradient(60% 50% at 80% 20%, rgb(122 0 255 / .35), transparent 70%), radial-gradient(50% 40% at 10% 90%, rgb(0 163 255 / .25), transparent 70%), var(--preto); }
 .sem-webgl #cena { display: none; }
@@ -267,7 +268,8 @@ h1 .linha > span { display: inline-block; }
 }
 .camada { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
 /* Descendo, a roupa nova aparece de cima para baixo; subindo, de baixo para cima. */
-.camada-nova { clip-path: inset(0 0 calc((1 - var(--y)) * 100%) 0); }
+.espelho > :not(.camada) { z-index: 2; }
+.camada-nova { z-index: 1; clip-path: inset(0 0 calc((1 - var(--y)) * 100%) 0); }
 .espelho.subindo .camada-nova { clip-path: inset(calc((1 - var(--y)) * 100%) 0 0 0); }
 .scan {
   position: absolute; left: -3%; right: -3%; top: calc(var(--y) * 100%); height: 2px; margin-top: -1px; opacity: 0; transition: opacity .3s; pointer-events: none;

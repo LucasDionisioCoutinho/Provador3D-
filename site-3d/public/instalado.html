@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Provador instalado · Vestiia</title>
+  <link rel="icon" type="image/svg+xml" href="img/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Sora:wght@600;700&display=swap">
+  <link rel="stylesheet" href="estilo.css">
+  <style>
+    /* Página que a Nuvemshop abre depois de instalar o app (e ?erro=1 quando não terminou). */
+    .pronto {
+      min-height: calc(100dvh - 65px); display: grid; place-items: center; padding: 2.5rem 1.25rem 3rem;
+      background:
+        radial-gradient(60rem 30rem at 50% -10%, rgb(122 0 255 / .12), transparent 70%),
+        var(--creme);
+    }
+    .cartao {
+      width: 100%; max-width: 38rem; margin-inline: auto; padding: 2.25rem 1.5rem 2rem;
+      border: 1px solid var(--linha); border-radius: 24px; background: #fff; box-shadow: var(--sombra); text-align: center;
+    }
+    @media (min-width: 600px) { .cartao { padding: 3rem 3rem 2.5rem; } }
+    .selo-ok {
+      display: grid; place-items: center; width: 72px; height: 72px; margin: 0 auto 1.25rem; border-radius: 50%;
+      background: linear-gradient(145deg, var(--marca), var(--marca-escuro)); color: #fff;
+      box-shadow: 0 0 0 8px var(--marca-fundo), 0 10px 24px rgb(92 0 194 / .3);
+    }
+    .selo-ok svg { width: 34px; height: 34px; }
+    .cartao h1 { font-size: clamp(1.75rem, 6vw, 2.4rem); margin-bottom: .4rem; }
+    .cartao .sub { color: var(--suave); font-size: 1.05rem; margin-bottom: 1.25rem; }
+    .brinde {
+      display: inline-flex; align-items: center; gap: .5rem; padding: .45rem 1rem; margin-bottom: 1.75rem;
+      border-radius: 999px; background: var(--marca-fundo); color: var(--marca-escuro); font-weight: 600; font-size: .95rem;
+    }
+    .etapas { list-style: none; padding: 0; margin: 0 0 1.75rem; display: grid; gap: .75rem; text-align: left; counter-reset: passo; }
+    .etapas li {
+      counter-increment: passo; display: grid; grid-template-columns: 2.25rem 1fr; gap: .9rem; align-items: start;
+      padding: .9rem 1rem; border: 1px solid var(--linha); border-radius: var(--raio); background: var(--creme);
+    }
+    .etapas li::before {
+      content: counter(passo); display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%;
+      background: var(--tinta); color: #fff; font: 700 .95rem var(--titulo);
+    }
+    .etapas b { display: block; color: var(--tinta); font-family: var(--titulo); font-weight: 600; }
+    .etapas span { color: var(--suave); font-size: .95rem; }
+    .acoes { display: flex; flex-wrap: wrap; gap: .75rem; justify-content: center; }
+    .acoes .botao { flex: 1 1 14rem; }
+    .rodape-nota { margin: 1.5rem 0 0; font-size: .85rem; color: var(--suave); }
+    .erro .selo-ok { background: linear-gradient(145deg, #c8573a, #8f3a22); box-shadow: 0 0 0 8px #fbe9e3, 0 10px 24px rgb(143 58 34 / .25); }
+  </style>
+</head>
+<body>
+  <header class="topo">
+    <div class="caixa topo-linha">
+      <a class="marca" href="./" aria-label="Vestiia, início"><img src="img/logo.svg" alt="Vestiia" width="298" height="64"></a>
+    </div>
+  </header>
+  <main class="pronto">
+    <section class="cartao" id="ok">
+      <div class="selo-ok" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+      <h1>Provador instalado!</h1>
+      <p class="sub">O provador da Vestiia já está ativo na sua loja.</p>
+      <div class="brinde">🎁 30 provas grátis para testar</div>
+      <ol class="etapas">
+        <li><div><b>Abra uma página de roupa</b><span>Entre em qualquer produto de vestuário da sua loja.</span></div></li>
+        <li><div><b>Veja o botão “Provar em mim”</b><span>Ele aparece abaixo do botão de comprar, com as cores da sua loja.</span></div></li>
+        <li><div><b>Faça uma prova</b><span>Envie uma foto sua e veja exatamente o que suas clientes vão ver.</span></div></li>
+      </ol>
+      <div class="acoes">
+        <a class="botao" data-wa="Olá! Instalei a Vestiia na minha loja Nuvemshop." href="#">Falar no WhatsApp</a>
+        <a class="botao botao-contorno" href="./#planos">Ver planos</a>
+      </div>
+      <p class="rodape-nota">Dúvidas ou quer ajustar algo? Fale com a gente. Você pode desinstalar quando quiser em “Meus aplicativos” na Nuvemshop.</p>
+    </section>
+    <section class="cartao erro" id="erro" hidden>
+      <div class="selo-ok" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 7v6"/><path d="M12 17h.01"/></svg></div>
+      <h1>A instalação não terminou</h1>
+      <p class="sub">Algo deu errado ao conectar com a sua loja. Tente instalar de novo pela loja de aplicativos da Nuvemshop, ou fale com a gente que resolvemos para você.</p>
+      <div class="acoes">
+        <a class="botao" data-wa="Olá! Tentei instalar a Vestiia na Nuvemshop e não terminou." href="#">Falar no WhatsApp</a>
+      </div>
+    </section>
+  </main>
+  <script>
+    if (new URLSearchParams(location.search).has('erro')) {
+      document.getElementById('ok').hidden = true;
+      document.getElementById('erro').hidden = false;
+    }
+    for (const a of document.querySelectorAll('[data-wa]')) {
+      a.href = 'https://wa.me/5511916776355?text=' + encodeURIComponent(a.dataset.wa);
+      a.target = '_blank';
+      a.rel = 'noopener';
+    }
+  </script>
+</body>
+</html>

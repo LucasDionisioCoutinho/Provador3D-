@@ -4,16 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Vestiia · Vista antes de comprar</title>
-  <meta name="description" content="Provador virtual com IA para lojas de moda. Sua cliente envia uma foto e vê a roupa vestida nela em cerca de 15 segundos.">
+  <meta name="description" content="Provador virtual com IA para lojas de moda online. Sua cliente envia uma foto e vê a peça vestida nela em cerca de 15 segundos. Teste grátis com 30 provas.">
+  <link rel="canonical" href="https://vestiia.com.br/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:title" content="Vestiia · Vista antes de comprar">
+  <meta property="og:description" content="Provador virtual com IA para lojas de moda: a cliente vê a roupa vestida nela antes de comprar.">
+  <meta property="og:image" content="https://vestiia.com.br/img/compartilhar.jpg">
+  <meta property="og:url" content="https://vestiia.com.br/">
   <meta name="theme-color" content="#0b0b0f">
+  <link rel="preload" as="image" href="/img/modelo-mulher.webp" fetchpriority="high">
   <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Sora:wght@500;600;700&display=swap">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
 </head>
 <body>
-  <!-- Cena 3D: o "V" da marca em vidro, anéis de luz, partículas e o chão em grade. Fica atrás de tudo. -->
+  <!-- Cena 3D: anéis de luz em volta do espelho, partículas e o chão em grade. Fica atrás de tudo e carrega depois da abertura. -->
   <canvas id="cena" aria-hidden="true"></canvas>
   <div class="vinheta" aria-hidden="true"></div>
 
@@ -55,14 +61,14 @@
         <!-- Espelho: o scanner sobe e desce sozinho e troca a roupa da cliente (main.js) -->
         <div class="espelho-palco">
           <figure class="espelho" role="img" aria-label="Demonstração: a mesma cliente vestindo um vestido e uma jaqueta da loja">
-            <img class="camada camada-base" src="/img/modelo-mulher.webp" alt="" width="720" height="960" fetchpriority="high">
-            <img class="camada camada-nova" src="/img/resultado-mulher-vestido.webp" alt="" width="720" height="960">
+            <img class="camada camada-base" src="/img/modelo-mulher.webp" alt="" width="720" height="960" fetchpriority="high" decoding="async">
+            <img class="camada camada-nova" alt="" width="720" height="960" decoding="async">
             <span class="scan" aria-hidden="true"></span>
             <span class="reflexo" aria-hidden="true"></span>
             <span class="canto c1"></span><span class="canto c2"></span><span class="canto c3"></span><span class="canto c4"></span>
             <span class="espelho-status"><i></i><span>Foto da cliente</span></span>
             <span class="peca">
-              <img src="/img/peca-vestido.webp" alt="" width="480" height="480">
+              <img src="/img/peca-vestido.webp" alt="" width="480" height="480" loading="lazy" decoding="async">
               <span><small>Peça da loja</small><b>Vestido midi</b></span>
             </span>
           </figure>
@@ -86,13 +92,13 @@
               <legend><span class="num">1</span>Escolha a peça</legend>
               <div class="pecas" role="radiogroup" aria-label="Peças">
                 <button type="button" class="opcao-peca" role="radio" aria-checked="true" data-peca="camisa">
-                  <img src="/img/peca-camisa.webp" alt="" width="480" height="480" loading="lazy"><span>Camisa de time</span>
+                  <img src="/img/peca-camisa.webp" alt="" width="480" height="480" loading="lazy" decoding="async"><span>Camisa de time</span>
                 </button>
                 <button type="button" class="opcao-peca" role="radio" aria-checked="false" data-peca="vestido">
-                  <img src="/img/peca-vestido.webp" alt="" width="480" height="480" loading="lazy"><span>Vestido midi</span>
+                  <img src="/img/peca-vestido.webp" alt="" width="480" height="480" loading="lazy" decoding="async"><span>Vestido midi</span>
                 </button>
                 <button type="button" class="opcao-peca" role="radio" aria-checked="false" data-peca="jaqueta">
-                  <img src="/img/peca-jaqueta.webp" alt="" width="480" height="480" loading="lazy"><span>Jaqueta jeans</span>
+                  <img src="/img/peca-jaqueta.webp" alt="" width="480" height="480" loading="lazy" decoding="async"><span>Jaqueta jeans</span>
                 </button>
               </div>
             </fieldset>
@@ -127,8 +133,8 @@
 
           <div class="demo-palco">
             <div class="palco" id="palco" data-estado="foto" style="--r: 0">
-              <img id="palco-img" src="/img/modelo-homem.webp" alt="Foto de exemplo: homem de camiseta cinza" width="720" height="960">
-              <img id="palco-resultado" class="palco-resultado" src="/img/resultado-homem-camisa.webp" alt="" width="720" height="960">
+              <img id="palco-img" src="/img/modelo-homem.webp" alt="Foto de exemplo: homem de camiseta cinza" width="720" height="960" loading="lazy" decoding="async">
+              <img id="palco-resultado" class="palco-resultado" src="/img/resultado-homem-camisa.webp" alt="" width="720" height="960" loading="lazy" decoding="async">
               <span class="palco-luz" aria-hidden="true"></span>
               <span class="palco-grade" aria-hidden="true"></span>
               <span class="canto c1" aria-hidden="true"></span><span class="canto c2" aria-hidden="true"></span>
@@ -211,7 +217,7 @@
           <li class="plano vidro" data-surge><h3>Start</h3><p class="para">Para começar</p><p class="preco"><small>R$</small>79<sup>,90</sup><small>/mês</small></p><p class="provas"><b>80 provas</b> por mês</p><p class="por-prova">≈ R$ 1,00 por prova</p><a class="botao botao-vidro" data-wa="Olá! Quero assinar o plano Start (R$ 79,90/mês) da Vestiia." href="#">Assinar</a></li>
           <li class="plano plano-destaque vidro" data-surge><span class="fita">Mais indicado</span><h3>Essencial</h3><p class="para">Vendas todo dia</p><p class="preco"><small>R$</small>149<sup>,90</sup><small>/mês</small></p><p class="provas"><b>200 provas</b> por mês</p><p class="por-prova">≈ R$ 0,75 por prova</p><a class="botao" data-wa="Olá! Quero assinar o plano Essencial (R$ 149,90/mês) da Vestiia." href="#">Assinar</a></li>
           <li class="plano vidro" data-surge><h3>Profissional</h3><p class="para">Em crescimento</p><p class="preco"><small>R$</small>299<sup>,90</sup><small>/mês</small></p><p class="provas"><b>500 provas</b> por mês</p><p class="por-prova">≈ R$ 0,60 por prova</p><a class="botao botao-vidro" data-wa="Olá! Quero assinar o plano Profissional (R$ 299,90/mês) da Vestiia." href="#">Assinar</a></li>
-          <li class="plano vidro" data-surge><h3>Avançado</h3><p class="para">Grandes volumes</p><p class="preco preco-consulta">Sob consulta</p><p class="provas"><b>Mais de 500</b> por mês</p><p class="por-prova">Preço montado para o seu volume</p><a class="botao botao-vidro" data-wa="Olá! Minha loja precisa de mais de 500 provas por mês. Quero saber do plano Avançado da Vestiia." href="#">Falar com a gente</a></li>
+          <li class="plano vidro" data-surge><h3>Avançado</h3><p class="para">Grandes volumes</p><p class="preco preco-consulta">Sob consulta</p><p class="provas"><b>Mais de 500 provas</b> por mês</p><p class="por-prova">Preço montado para o seu volume</p><a class="botao botao-vidro" data-wa="Olá! Minha loja precisa de mais de 500 provas por mês. Quero saber do plano Avançado da Vestiia." href="#">Falar com a gente</a></li>
         </ul>
       </div>
     </section>

@@ -59,16 +59,21 @@ services:
       - key: NUVEMSHOP_CLIENT_SECRET
         sync: false
 
-  # Site de apresentação (vestiia.com.br): só arquivos estáticos. Site estático é grátis no
-  # Render e não gasta as horas do plano free.
+  # Site de apresentação (vestiia.com.br): a versão 3D em site-3d, montada pelo Vite (a pasta
+  # dist sai pronta). Site estático é grátis no Render e não gasta as horas do plano free.
+  # A versão anterior continua na pasta site/, como reserva.
   - type: web
     name: talyo-site
     runtime: static
-    rootDir: site
-    buildCommand: echo "site estático, sem build"
-    staticPublishPath: .
+    rootDir: site-3d
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
     autoDeploy: true
     headers:
+      # Arquivos com nome versionado (mudam de nome a cada versão): podem ficar guardados por 1 ano.
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
       - path: /img/*
         name: Cache-Control
         value: public, max-age=604800
