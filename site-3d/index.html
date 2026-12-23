@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Vestiia · Vista antes de comprar</title>
+  <meta name="description" content="Provador virtual com IA para lojas de moda. Sua cliente envia uma foto e vê a roupa vestida nela em cerca de 15 segundos.">
+  <meta name="theme-color" content="#0b0b0f">
+  <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Sora:wght@500;600;700&display=swap">
+</head>
+<body>
+  <!-- Cena 3D: o "V" da marca em vidro, anéis de luz, partículas e o chão em grade. Fica atrás de tudo. -->
+  <canvas id="cena" aria-hidden="true"></canvas>
+  <div class="vinheta" aria-hidden="true"></div>
+
+  <header class="topo">
+    <div class="caixa topo-linha">
+      <a class="marca" href="#inicio" aria-label="Vestiia, início"><img src="/img/logo-escuro.svg" alt="Vestiia" width="298" height="64"></a>
+      <nav class="menu" aria-label="Seções">
+        <a href="#demo">Demonstração</a>
+        <a href="#como">Como funciona</a>
+        <a href="#planos">Planos</a>
+        <a href="#duvidas">Dúvidas</a>
+      </nav>
+      <a class="botao botao-pequeno" data-wa="Olá! Quero testar a Vestiia grátis na minha loja." data-wa-para="suporte" href="#">Testar grátis</a>
+    </div>
+  </header>
+
+  <main id="conteudo">
+    <!-- Abertura -->
+    <section class="abertura" id="inicio">
+      <div class="caixa abertura-grade">
+        <div class="abertura-texto">
+          <p class="selo"><span class="ponto"></span>Provador virtual com IA</p>
+          <h1>
+            <span class="linha"><span>Vista antes</span></span>
+            <span class="linha"><span class="gradiente">de comprar.</span></span>
+          </h1>
+          <p class="lead">Sua cliente envia uma foto e vê a roupa da sua loja vestida nela em cerca de 15 segundos. Mais confiança para comprar, menos troca.</p>
+          <div class="acoes">
+            <a class="botao" href="#demo">Experimentar agora</a>
+            <a class="botao botao-vidro" data-wa="Olá! Quero saber mais sobre a Vestiia." href="#">Falar no WhatsApp</a>
+          </div>
+          <ul class="numeros" aria-label="Destaques">
+            <li><b data-conta="15">15</b><span>segundos por prova</span></li>
+            <li><b data-conta="30">30</b><span>provas grátis</span></li>
+            <li><b>Nuvemshop</b><span>instala em minutos</span></li>
+          </ul>
+        </div>
+
+        <!-- Espelho: o scanner sobe e desce sozinho e troca a roupa da cliente (main.js) -->
+        <div class="espelho-palco">
+          <figure class="espelho" role="img" aria-label="Demonstração: a mesma cliente vestindo um vestido e uma jaqueta da loja">
+            <img class="camada camada-base" src="/img/modelo-mulher.webp" alt="" width="720" height="960" fetchpriority="high">
+            <img class="camada camada-nova" src="/img/resultado-mulher-vestido.webp" alt="" width="720" height="960">
+            <span class="scan" aria-hidden="true"></span>
+            <span class="reflexo" aria-hidden="true"></span>
+            <span class="canto c1"></span><span class="canto c2"></span><span class="canto c3"></span><span class="canto c4"></span>
+            <span class="espelho-status"><i></i><span>Foto da cliente</span></span>
+            <span class="peca">
+              <img src="/img/peca-vestido.webp" alt="" width="480" height="480">
+              <span><small>Peça da loja</small><b>Vestido midi</b></span>
+            </span>
+          </figure>
+        </div>
+      </div>
+      <a class="rolar" href="#demo" aria-label="Rolar para ver"><span></span></a>
+    </section>
+
+    <!-- Demonstração ao vivo: a mesma do site atual (foto de exemplo na hora, ou a própria foto) -->
+    <section class="secao demo" id="demo">
+      <div class="caixa">
+        <header class="titulo-secao" data-surge>
+          <p class="sobre">Demonstração ao vivo</p>
+          <h2>Experimente <span class="gradiente">agora</span></h2>
+          <p class="sub">Escolha uma peça e use a foto de exemplo ou uma foto sua. Sua foto não é guardada.</p>
+        </header>
+
+        <div class="demo-grade">
+          <div class="demo-painel vidro">
+            <fieldset class="passo">
+              <legend><span class="num">1</span>Escolha a peça</legend>
+              <div class="pecas" role="radiogroup" aria-label="Peças">
+                <button type="button" class="opcao-peca" role="radio" aria-checked="true" data-peca="camisa">
+                  <img src="/img/peca-camisa.webp" alt="" width="480" height="480" loading="lazy"><span>Camisa de time</span>
+                </button>
+                <button type="button" class="opcao-peca" role="radio" aria-checked="false" data-peca="vestido">
+                  <img src="/img/peca-vestido.webp" alt="" width="480" height="480" loading="lazy"><span>Vestido midi</span>
+                </button>
+                <button type="button" class="opcao-peca" role="radio" aria-checked="false" data-peca="jaqueta">
+                  <img src="/img/peca-jaqueta.webp" alt="" width="480" height="480" loading="lazy"><span>Jaqueta jeans</span>
+                </button>
+              </div>
+            </fieldset>
+
+            <fieldset class="passo">
+              <legend><span class="num">2</span>Escolha a foto</legend>
+              <div class="fontes" role="radiogroup" aria-label="Foto">
+                <button type="button" class="fonte" role="radio" aria-checked="true" data-fonte="exemplo">
+                  <span class="fonte-icone" aria-hidden="true">◎</span>
+                  <span><b>Foto de exemplo</b><small>Resultado na hora</small></span>
+                </button>
+                <button type="button" class="fonte" role="radio" aria-checked="false" data-fonte="minha">
+                  <span class="fonte-icone" aria-hidden="true">⌁</span>
+                  <span><b>Minha foto</b><small id="restantes">2 provas grátis por dia</small></span>
+                </button>
+              </div>
+
+              <div class="minha-foto" hidden>
+                <label class="enviar">
+                  <input id="arquivo" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif">
+                  <span aria-hidden="true">↑</span><span id="arquivo-nome">Enviar ou tirar foto</span>
+                </label>
+                <p class="dica">De frente, corpo inteiro ou do quadril para cima, em lugar claro.</p>
+                <label class="aceite">
+                  <input id="aceite" type="checkbox" required>
+                  <span>A foto é minha e concordo que ela seja usada só para gerar esta prova. Ela é apagada em seguida. <a href="https://vestiia.com.br/privacidade.html" target="_blank" rel="noopener">Privacidade</a> <small class="obrigatorio">(obrigatório)</small></span>
+                </label>
+                <div id="captcha" class="captcha"></div>
+              </div>
+            </fieldset>
+          </div>
+
+          <div class="demo-palco">
+            <div class="palco" id="palco" data-estado="foto" style="--r: 0">
+              <img id="palco-img" src="/img/modelo-homem.webp" alt="Foto de exemplo: homem de camiseta cinza" width="720" height="960">
+              <img id="palco-resultado" class="palco-resultado" src="/img/resultado-homem-camisa.webp" alt="" width="720" height="960">
+              <span class="palco-luz" aria-hidden="true"></span>
+              <span class="palco-grade" aria-hidden="true"></span>
+              <span class="canto c1" aria-hidden="true"></span><span class="canto c2" aria-hidden="true"></span>
+              <span class="canto c3" aria-hidden="true"></span><span class="canto c4" aria-hidden="true"></span>
+              <span class="palco-etiqueta" id="palco-etiqueta">Foto de exemplo</span>
+            </div>
+            <p class="status" id="status" aria-live="polite"></p>
+            <button type="button" class="botao botao-grande" id="provar">Provar agora</button>
+            <p class="aviso" id="aviso" role="alert" hidden></p>
+            <div class="alternar" id="alternar" role="group" aria-label="Comparar" hidden>
+              <button type="button" data-vista="foto" aria-pressed="false">Ver a foto</button>
+              <button type="button" data-vista="resultado" aria-pressed="true">Ver resultado</button>
+            </div>
+            <div class="depois-acoes" id="depois-acoes" hidden>
+              <a class="botao" data-wa="Olá! Testei a demonstração da Vestiia e quero o provador na minha loja." href="#">Quero na minha loja</a>
+              <button type="button" class="botao botao-vidro" id="outra">Provar outra peça</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Como funciona -->
+    <section class="secao" id="como">
+      <div class="caixa">
+        <header class="titulo-secao" data-surge>
+          <p class="sobre">Como funciona</p>
+          <h2>Três passos. <span class="gradiente">Nenhuma complicação.</span></h2>
+        </header>
+        <ol class="passos">
+          <li class="vidro" data-surge>
+            <span class="passo-num">1</span>
+            <h3>A gente instala</h3>
+            <p>O botão "Provar em mim" aparece nas peças de roupa da sua loja Nuvemshop, com as cores do seu site.</p>
+          </li>
+          <li class="vidro" data-surge>
+            <span class="passo-num">2</span>
+            <h3>A cliente envia uma foto</h3>
+            <p>De frente, em um lugar iluminado. Direto do celular, sem baixar nada e sem criar conta.</p>
+          </li>
+          <li class="vidro" data-surge>
+            <span class="passo-num">3</span>
+            <h3>Ela se vê com a peça</h3>
+            <p>Em segundos, escolhe o tamanho e coloca no carrinho ali mesmo, na tela do resultado.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- Benefícios -->
+    <section class="secao" id="beneficios">
+      <div class="caixa">
+        <header class="titulo-secao" data-surge>
+          <p class="sobre">Para a sua loja</p>
+          <h2>Feito para quem vende <span class="gradiente">moda online</span></h2>
+        </header>
+        <ul class="cartoes">
+          <li class="vidro" data-surge><span class="icone"><svg aria-hidden="true"><use href="#i-loja"/></svg></span><h3>Usa as fotos que você já tem</h3><p>Da modelo vestindo ou da peça no fundo liso. Não precisa fotografar nada de novo.</p></li>
+          <li class="vidro" data-surge><span class="icone"><svg aria-hidden="true"><use href="#i-pincel"/></svg></span><h3>Com a cara da sua loja</h3><p>O botão e a janela copiam as cores e as fontes do seu site.</p></li>
+          <li class="vidro" data-surge><span class="icone"><svg aria-hidden="true"><use href="#i-escudo"/></svg></span><h3>Privacidade de verdade</h3><p>A foto da cliente é usada só para gerar a prova e apagada em seguida. Nada fica guardado.</p></li>
+          <li class="vidro" data-surge><span class="icone"><svg aria-hidden="true"><use href="#i-celular"/></svg></span><h3>Pensado para o celular</h3><p>Onde a sua cliente compra. Tira a foto na hora ou escolhe da galeria.</p></li>
+          <li class="vidro" data-surge><span class="icone"><svg aria-hidden="true"><use href="#i-grafico"/></svg></span><h3>Relatório todo mês</h3><p>Quantas vezes o botão apareceu, quantas provas, as peças mais provadas e as compras depois da prova.</p></li>
+          <li class="vidro" data-surge><span class="icone"><svg aria-hidden="true"><use href="#i-pix"/></svg></span><h3>Em reais, sem fidelidade</h3><p>Plano mensal pago por Pix. Cancele quando quiser.</p></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Planos -->
+    <section class="secao" id="planos">
+      <div class="caixa">
+        <header class="titulo-secao" data-surge>
+          <p class="sobre">Planos</p>
+          <h2>Comece grátis, <span class="gradiente">assine quando gostar</span></h2>
+        </header>
+        <div class="teste vidro" data-surge>
+          <div><h3>Teste grátis com 30 provas</h3><p>Sem cartão e sem compromisso. A gente instala e acompanha o seu teste.</p></div>
+          <a class="botao" data-wa="Olá! Quero o teste grátis de 30 provas da Vestiia." data-wa-para="suporte" href="#">Quero testar</a>
+        </div>
+        <ul class="planos">
+          <li class="plano vidro" data-surge><h3>Start</h3><p class="para">Para começar</p><p class="preco"><small>R$</small>79<sup>,90</sup><small>/mês</small></p><p class="provas"><b>80 provas</b> por mês</p><p class="por-prova">≈ R$ 1,00 por prova</p><a class="botao botao-vidro" data-wa="Olá! Quero assinar o plano Start (R$ 79,90/mês) da Vestiia." href="#">Assinar</a></li>
+          <li class="plano plano-destaque vidro" data-surge><span class="fita">Mais indicado</span><h3>Essencial</h3><p class="para">Vendas todo dia</p><p class="preco"><small>R$</small>149<sup>,90</sup><small>/mês</small></p><p class="provas"><b>200 provas</b> por mês</p><p class="por-prova">≈ R$ 0,75 por prova</p><a class="botao" data-wa="Olá! Quero assinar o plano Essencial (R$ 149,90/mês) da Vestiia." href="#">Assinar</a></li>
+          <li class="plano vidro" data-surge><h3>Profissional</h3><p class="para">Em crescimento</p><p class="preco"><small>R$</small>299<sup>,90</sup><small>/mês</small></p><p class="provas"><b>500 provas</b> por mês</p><p class="por-prova">≈ R$ 0,60 por prova</p><a class="botao botao-vidro" data-wa="Olá! Quero assinar o plano Profissional (R$ 299,90/mês) da Vestiia." href="#">Assinar</a></li>
+          <li class="plano vidro" data-surge><h3>Avançado</h3><p class="para">Grandes volumes</p><p class="preco preco-consulta">Sob consulta</p><p class="provas"><b>Mais de 500</b> por mês</p><p class="por-prova">Preço montado para o seu volume</p><a class="botao botao-vidro" data-wa="Olá! Minha loja precisa de mais de 500 provas por mês. Quero saber do plano Avançado da Vestiia." href="#">Falar com a gente</a></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Dúvidas -->
+    <section class="secao" id="duvidas">
+      <div class="caixa caixa-estreita">
+        <header class="titulo-secao" data-surge>
+          <p class="sobre">Dúvidas</p>
+          <h2>Perguntas <span class="gradiente">frequentes</span></h2>
+        </header>
+        <div class="faq">
+          <details class="vidro" data-surge>
+            <summary>O que conta como uma prova?</summary>
+            <p>Cada imagem entregue para a cliente. Se a prova falhar ou se o sistema precisar refazer a imagem, ela não conta no seu plano.</p>
+          </details>
+          <details class="vidro" data-surge>
+            <summary>Funciona em qual plataforma?</summary>
+            <p>Começamos pela Nuvemshop, onde o botão aparece sozinho em todas as páginas de roupa. Usa outra plataforma ou tem site próprio? Fale com a gente no WhatsApp: vemos juntos como instalar na sua loja.</p>
+          </details>
+          <details class="vidro" data-surge>
+            <summary>A foto da cliente fica guardada?</summary>
+            <p>Não. A foto é usada só para gerar a prova e apagada da memória logo em seguida. Não guardamos fotos nem dados que identifiquem a cliente. O relatório da loja traz só números.</p>
+          </details>
+          <details class="vidro" data-surge>
+            <summary>Quais peças podem ser provadas?</summary>
+            <p>Roupas em geral: camisetas, camisas de time, blusas, vestidos, calças, shorts, saias e jaquetas. Calçados, acessórios e peças infantis ficam de fora: nessas páginas o botão não aparece.</p>
+          </details>
+          <details class="vidro" data-surge>
+            <summary>Quanto tempo leva cada prova?</summary>
+            <p>Cerca de 15 segundos. Enquanto isso, a cliente acompanha uma animação na própria foto.</p>
+          </details>
+          <details class="vidro" data-surge>
+            <summary>Preciso trocar as fotos dos meus produtos?</summary>
+            <p>Não. O provador usa as fotos que já estão na sua loja: da modelo vestindo a peça ou da peça sozinha em fundo liso.</p>
+          </details>
+          <details class="vidro" data-surge>
+            <summary>E se as provas do mês acabarem?</summary>
+            <p>Você escolhe: o botão sai do site até o mês virar, ou continua funcionando e cada prova extra custa R$ 1,50.</p>
+          </details>
+          <details class="vidro" data-surge>
+            <summary>Tem fidelidade? Como pago?</summary>
+            <p>Não tem fidelidade. O plano é mensal, em reais, pago por Pix, e você pode cancelar quando quiser.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- Chamada final -->
+    <section class="chamada" id="chamada">
+      <div class="caixa" data-surge>
+        <h2>O futuro da experiência<br><span class="gradiente">de vestir.</span></h2>
+        <p>Sua loja, agora com provador inteligente.</p>
+        <a class="botao botao-grande" data-wa="Olá! Quero a Vestiia na minha loja." href="#">Quero na minha loja</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <div class="caixa rodape-grade">
+      <div>
+        <img src="/img/logo-escuro.svg" alt="Vestiia" width="298" height="64" class="rodape-logo" loading="lazy">
+        <p>Provador virtual com IA para lojas de moda.</p>
+      </div>
+      <ul class="rodape-links">
+        <li><span>Comercial</span><a data-wa="Olá! Vim pelo site da Vestiia e quero saber dos planos." href="#">WhatsApp (11) 94038-7779</a></li>
+        <li><span>Implantação e suporte</span><a data-wa="Olá! Tenho uma dúvida sobre a instalação da Vestiia." data-wa-para="suporte" href="#">WhatsApp (11) 91677-6355</a></li>
+        <li><a href="mailto:contato@vestiia.com.br">contato@vestiia.com.br</a></li>
+      </ul>
+    </div>
+    <p class="caixa rodape-final">© 2026 Vestiia · As pessoas e peças da demonstração foram criadas por IA.</p>
+  </footer>
+
+  <script type="module" src="/src/main.js"></script>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <symbol id="i-loja" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 9h16l-1-5H5L4 9Z"/><path d="M5 9v11h14V9"/><path d="M10 20v-6h4v6"/></g></symbol>
+      <symbol id="i-pincel" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.9 1.4-1.9-.5-1.2.3-2.1 1.5-2.1H17a4 4 0 0 0 4-4c0-5.5-4-10-9-10Z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10.5" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/></g></symbol>
+      <symbol id="i-escudo" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></g></symbol>
+      <symbol id="i-celular" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M11 18.5h2"/></g></symbol>
+      <symbol id="i-grafico" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20h16"/><path d="M7 16v-4M12 16V8M17 16v-7"/></g></symbol>
+      <symbol id="i-pix" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 3 9 9-9 9-9-9 9-9Z"/><path d="m8 12 4-4 4 4-4 4-4-4Z"/></g></symbol>
+  </svg>
+</body>
+</html>
