@@ -1,10 +1,6 @@
 /* Página "Provador instalado". Usa as variáveis, botões, vidro e topo de estilo.css. */
 
-/* Fundo: dois brilhos (roxo e azul) e um chão em grade correndo, só com CSS. */
-.fundo { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
-.brilho { position: absolute; border-radius: 50%; filter: blur(80px); opacity: .55; }
-.brilho-1 { width: 60vmax; height: 60vmax; left: 50%; top: -28vmax; transform: translateX(-50%); background: radial-gradient(circle, rgb(122 0 255 / .7), transparent 65%); }
-.brilho-2 { width: 40vmax; height: 40vmax; right: -14vmax; bottom: -10vmax; background: radial-gradient(circle, rgb(0 163 255 / .45), transparent 65%); }
+/* Fundo: os brilhos vêm de fundo.css; aqui, o chão em grade correndo, só com CSS. */
 .chao {
   position: absolute; left: -50%; right: -50%; bottom: 0; height: 130%;
   transform: perspective(700px) rotateX(66deg); transform-origin: 50% 100%;
@@ -18,8 +14,6 @@
 }
 @keyframes correr { to { background-position: 0 64px, 0 0; } }
 
-.pagina-instalado .topo, .pagina-instalado main { position: relative; z-index: 2; }
-.pagina-instalado .topo { position: fixed; }
 
 .instalado { min-height: 100svh; display: grid; place-items: center; padding: 6rem 1.25rem 3rem; }
 

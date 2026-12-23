@@ -22,9 +22,9 @@ export default defineConfig({
   build: {
     // O 3D fica num arquivo à parte, baixado depois da abertura; o aviso de tamanho não se aplica.
     chunkSizeWarningLimit: 600,
-    // Duas páginas: o site e a página que a Nuvemshop abre depois de instalar o app.
+    // Páginas: o site, a que a Nuvemshop abre depois de instalar o app e a de privacidade.
     rolldownOptions: {
-      input: { site: 'index.html', instalado: 'instalado.html' },
+      input: { site: 'index.html', instalado: 'instalado.html', privacidade: 'privacidade.html' },
     },
   },
 });

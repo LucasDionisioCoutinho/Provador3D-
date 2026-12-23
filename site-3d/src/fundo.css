@@ -1,0 +1,6 @@
+/* Fundo das páginas sem a cena 3D (instalado, privacidade): dois brilhos, roxo e azul, só com CSS. */
+.fundo { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.brilho { position: absolute; border-radius: 50%; filter: blur(80px); opacity: .55; }
+.brilho-1 { width: 60vmax; height: 60vmax; left: 50%; top: -28vmax; transform: translateX(-50%); background: radial-gradient(circle, rgb(122 0 255 / .7), transparent 65%); }
+.brilho-2 { width: 40vmax; height: 40vmax; right: -14vmax; bottom: -10vmax; background: radial-gradient(circle, rgb(0 163 255 / .45), transparent 65%); }
+.fundo ~ main { position: relative; z-index: 2; }

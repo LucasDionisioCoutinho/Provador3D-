@@ -1,0 +1,15 @@
+/* Página de privacidade: texto longo, legível, num cartão de vidro. */
+.texto { padding: 6rem 0 3rem; }
+.documento { padding: 2rem 1.35rem 2.25rem; overflow: visible; }
+@media (min-width: 700px) { .documento { padding: 3rem 3.25rem 3.25rem; } }
+.documento h1 { font-size: clamp(2rem, 7vw, 2.8rem); font-weight: 700; letter-spacing: -.04em; margin-bottom: .35rem; }
+.documento h2 { font-size: 1.2rem; margin: 2.2rem 0 .75rem; padding-top: 1.4rem; border-top: 1px solid var(--linha); }
+.documento p, .documento li { color: var(--texto); line-height: 1.7; }
+.documento ul { padding-left: 1.2rem; margin: 0 0 1rem; }
+.documento li { margin-bottom: .5rem; }
+.documento li::marker { color: var(--azul); }
+.documento a { color: var(--azul); text-underline-offset: 3px; overflow-wrap: anywhere; }
+.atualizado { display: inline-block; margin-bottom: 1.5rem; padding: .2rem .75rem; border-radius: 999px; font-size: .85rem; color: var(--suave); border: 1px solid var(--linha); background: rgb(255 255 255 / .03); }
+
+/* Sem o menu do site, o "Voltar ao site" fica à direita também no PC. */
+.pagina-texto .topo .botao { margin-left: auto; }

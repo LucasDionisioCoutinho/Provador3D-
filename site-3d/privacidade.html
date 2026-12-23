@@ -2,33 +2,31 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0b0f">
   <title>Privacidade · Vestiia</title>
   <meta name="description" content="Como a Vestiia trata as fotos e os dados no provador virtual.">
-  <link rel="icon" type="image/svg+xml" href="img/favicon.svg">
-  <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Sora:wght@600;700&display=swap">
-  <link rel="stylesheet" href="estilo.css">
-  <style>
-    .texto { padding: 3rem 0 4rem; }
-    .texto h1 { font-size: clamp(1.8rem, 6vw, 2.6rem); }
-    .texto h2 { font-size: 1.25rem; margin-top: 2rem; }
-    .texto p, .texto li { color: var(--texto); }
-    .texto ul { padding-left: 1.25rem; }
-    .atualizado { color: var(--suave); font-size: .9rem; }
-  </style>
+  <link rel="canonical" href="https://vestiia.com.br/privacidade.html">
+  <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
 </head>
-<body>
-  <header class="topo">
+<body class="pagina-texto">
+  <!-- Política de privacidade: mesmo visual do site, sem a cena 3D (o fundo é só CSS). -->
+  <div class="fundo" aria-hidden="true">
+    <span class="brilho brilho-1"></span>
+    <span class="brilho brilho-2"></span>
+  </div>
+
+  <header class="topo rolado">
     <div class="caixa topo-linha">
-      <a class="marca" href="./" aria-label="Vestiia, início"><img src="img/logo.svg" alt="Vestiia" width="298" height="64"></a>
-      <a class="botao botao-pequeno botao-contorno" href="./">Voltar ao site</a>
+      <a class="marca" href="/" aria-label="Vestiia, início"><img src="/img/logo-escuro.svg" alt="Vestiia" width="298" height="64"></a>
+      <a class="botao botao-pequeno botao-vidro" href="/">Voltar ao site</a>
     </div>
   </header>
 
   <main class="caixa caixa-estreita texto">
+    <article class="documento vidro">
     <h1>Privacidade</h1>
     <p class="atualizado">Atualizado em dezembro de 2026</p>
     <p>A Vestiia oferece um provador virtual: a pessoa envia uma foto e vê uma peça de roupa vestida nela. Esta página explica, de forma simples, o que acontece com a foto e com os dados, de acordo com a Lei Geral de Proteção de Dados (LGPD).</p>
@@ -56,6 +54,9 @@
 
     <h2>Seus direitos e contato</h2>
     <p>Você pode pedir informações sobre seus dados ou tirar dúvidas a qualquer momento pelo e-mail <a href="mailto:contato@vestiia.com.br">contato@vestiia.com.br</a> ou pelo WhatsApp <a href="https://wa.me/5511916776355" target="_blank" rel="noopener">(11) 91677-6355</a>.</p>
+    </article>
   </main>
+
+  <script type="module" src="/src/privacidade.js"></script>
 </body>
 </html>

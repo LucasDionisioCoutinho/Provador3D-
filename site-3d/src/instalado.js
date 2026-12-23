@@ -5,6 +5,7 @@ import '@fontsource/figtree/latin-600.css';
 import '@fontsource/sora/latin-600.css';
 import '@fontsource/sora/latin-700.css';
 import './estilo.css';
+import './fundo.css';
 import './instalado.css';
 
 // ?erro=1: a Nuvemshop voltou sem terminar a instalação.
