@@ -6,7 +6,7 @@ const LOCAL = /^(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172
 // Servidor do provador (no Render).
 const API = LOCAL ? `http://${location.hostname}:3001` : 'https://api.vestiia.com.br';
 // Chave pública do Cloudflare Turnstile ("não sou um robô"); a secreta fica só no servidor (TURNSTILE_SECRET).
-const TURNSTILE_SITEKEY = LOCAL ? '1x00000000000000000000AA' : '0x4AAAAAAG4TTlFFebSECwYH';
+const TURNSTILE_SITEKEY = LOCAL ? '1x00000000000000000000AA' : '0x4AAAAAAG-ziOEZIf-yhcwV';
 // Dois WhatsApp: comercial (planos, assinar) e implantação/suporte (teste grátis, instalar, dúvidas técnicas).
 // Botão sem data-wa-para vai para o comercial.
 const WHATSAPP = { comercial: '5511940387779', suporte: '5511916776355' };

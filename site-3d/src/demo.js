@@ -7,7 +7,7 @@ import { gsap } from 'gsap';
 // própria máquina e a chave de teste da Cloudflare (sempre aprova). No ar: o servidor da Vestiia.
 const LOCAL = /^(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)$/.test(location.hostname);
 const API = LOCAL ? `http://${location.hostname}:3001` : 'https://api.vestiia.com.br';
-const TURNSTILE_SITEKEY = LOCAL ? '1x00000000000000000000AA' : '0x4AAAAAAG4TTlFFebSECwYH';
+const TURNSTILE_SITEKEY = LOCAL ? '1x00000000000000000000AA' : '0x4AAAAAAG-ziOEZIf-yhcwV';
 
 const PECAS = {
   camisa: { id: 'demo-camisa-listrada', nome: 'camisa de time', exemplo: 'homem', resultado: '/img/resultado-homem-camisa.webp' },
