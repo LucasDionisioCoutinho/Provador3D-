@@ -138,7 +138,7 @@ export function rotasAsaas({ lojas, asaas }) {
       }
       const cliente = await asaas.chamar('/customers', { metodo: 'POST', corpo: { name: nome, cpfCnpj: documento, email, externalReference: loja.id } });
       const p = PLANOS[plano];
-      const assinatura = await asaas.chamar('/subscriptions', {
+      const criarAssinatura = (comPixAutomatico) => asaas.chamar('/subscriptions', {
         metodo: 'POST',
         corpo: {
           customer: cliente.id,
@@ -149,9 +149,19 @@ export function rotasAsaas({ lojas, asaas }) {
           description: `Vestiia · Plano ${p.nome} (${p.provas} provas por mês)`,
           externalReference: loja.id,
           callback: { successUrl: `${site()}/assinar.html?ok=1`, autoRedirect: true },
-          ...(forma === 'pix' ? { pixAutomaticAuthorizationMode: pixAutomatico() } : {}),
+          ...(comPixAutomatico ? { pixAutomaticAuthorizationMode: pixAutomatico() } : {}),
         },
       });
+      let assinatura;
+      try {
+        assinatura = await criarAssinatura(forma === 'pix' && pixAutomatico() !== 'DISABLED');
+      } catch (e) {
+        // Conta ainda sem Pix Automático liberado: com ele opcional, segue com Pix comum (a fatura
+        // de cada mês chega por e-mail). Com ele obrigatório (ASAAS_PIX_AUTOMATICO=obrigatorio), não.
+        if (!(forma === 'pix' && pixAutomatico() === 'OPTIONAL' && e instanceof ErroAsaas && e.status === 400)) throw e;
+        log(`[asaas] Pix Automático recusado (${e.message}); assinatura com Pix comum`);
+        assinatura = await criarAssinatura(false);
+      }
       lojas.salvarAssinatura({
         loja: loja.id, cliente: cliente.id, assinatura: assinatura.id, plano, forma,
         situacao: 'aguardando', pago_ate: atual?.pago_ate || '', criada_em: new Date().toISOString(),
@@ -161,8 +171,9 @@ export function rotasAsaas({ lojas, asaas }) {
       return res.json({ url });
     } catch (e) {
       log(`[asaas] assinatura de ${loja.id} falhou: ${String(e.message).slice(0, 300)}`);
-      // Mensagens do Asaas sobre os dados (ex.: CPF) ajudam quem preenche; o resto fica genérico.
-      if (e instanceof ErroAsaas && e.status === 400) return recusar(400, `Não foi possível criar a assinatura: ${e.message}`);
+      // Mensagens do Asaas sobre os dados preenchidos (CPF, e-mail) ajudam quem preenche; as da conta
+      // da Vestiia (permissão, configuração) não: essas viram uma mensagem geral.
+      if (e instanceof ErroAsaas && e.status === 400 && /cpf|cnpj|e-?mail|nome/i.test(e.message) && !/permiss/i.test(e.message)) return recusar(400, `Confira os dados: ${e.message}`);
       return recusar(502, 'Não foi possível criar a assinatura agora. Tente de novo em alguns minutos ou fale com a gente no WhatsApp.');
     }
   });

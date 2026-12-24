@@ -205,3 +205,34 @@ test('provas extras: uma cobrança Pix por loja e mês, só para quem tem "extra
   assert.equal(asaas.chamadas.filter((c) => c.metodo === 'POST' && c.caminho === '/payments').length, 1);
   assert.equal(lojas.uso(loja, agora).disponivel, true);
 });
+
+test('conta sem Pix Automático liberado: tenta de novo com Pix comum; erro da conta não aparece para a loja', async () => {
+  const lojas = abrirBanco(':memory:');
+  lojas.criar({ id: 'loja-p', nome: 'Loja P', dominios: 'lojap.com.br', plano: 'teste' });
+  const asaas = asaasFalso();
+  const chamarOriginal = asaas.chamar;
+  asaas.chamar = async (caminho, op = {}) => {
+    if (caminho === '/subscriptions' && op.corpo?.pixAutomaticAuthorizationMode) {
+      asaas.chamadas.push({ metodo: 'POST', caminho, corpo: op.corpo });
+      throw new ErroAsaas(400, 'Sua conta não tem permissão para usar este recurso.');
+    }
+    return chamarOriginal(caminho, op);
+  };
+  const base = await subir(asaas, lojas);
+  const r = await post(base, '/api/assinar', pedido({ site: 'lojap.com.br' }));
+  assert.equal(r.status, 200);
+  const tentativas = asaas.chamadas.filter((c) => c.caminho === '/subscriptions');
+  assert.equal(tentativas.length, 2);
+  assert.equal(tentativas[1].corpo.pixAutomaticAuthorizationMode, undefined);
+  assert.equal(tentativas[1].corpo.billingType, 'PIX');
+
+  // Cartão com erro de permissão: mensagem geral, sem o texto do Asaas.
+  asaas.chamar = async (caminho, op = {}) => {
+    if (caminho === '/subscriptions') throw new ErroAsaas(400, 'Sua conta não tem permissão para usar este recurso.');
+    return chamarOriginal(caminho, op);
+  };
+  const r2 = await post(base, '/api/assinar', pedido({ site: 'lojap.com.br', forma: 'cartao' }));
+  const corpo = await r2.json();
+  assert.equal(r2.status, 502);
+  assert.doesNotMatch(corpo.mensagem, /permiss/);
+});
