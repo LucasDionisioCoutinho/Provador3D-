@@ -81,7 +81,7 @@ export function rotasNuvemshop({ lojas, http = chamar }) {
 
       log(`[nuvemshop] ${existe ? 'reinstalou' : 'instalou'}: ${nova.id} (${nova.dominios.join(', ')})`);
       enviarAviso(`${nova.nome} ${existe ? 'reinstalou' : 'instalou'} o provador pela Nuvemshop (${nova.dominios[0] || nova.id}).${existe ? '' : ' Teste grátis de 30 provas começou.'}`, 'Nova loja na Nuvemshop');
-      return res.redirect(302, `${site()}/instalado.html`);
+      return res.redirect(302, `${site()}/instalado.html?loja=${encodeURIComponent(nova.id)}`);
     } catch (e) {
       log(`[nuvemshop] instalação falhou: ${String(e.message).slice(0, 300)}`);
       return res.redirect(302, `${site()}/instalado.html?erro=1`);

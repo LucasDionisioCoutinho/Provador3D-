@@ -14,6 +14,10 @@ if (new URLSearchParams(location.search).has('erro')) {
   document.getElementById('erro').hidden = false;
 }
 
+// A instalação manda o código da loja (?loja=ns-123): a página de assinar já sabe qual é a loja.
+const loja = new URLSearchParams(location.search).get('loja');
+if (loja && /^[a-z0-9-]{2,40}$/.test(loja)) document.getElementById('assinar').href = `/assinar.html?loja=${loja}`;
+
 // Quem acabou de instalar fala com o WhatsApp de implantação e suporte.
 for (const a of document.querySelectorAll('[data-wa]')) {
   a.href = `https://wa.me/5511916776355?text=${encodeURIComponent(a.dataset.wa)}`;

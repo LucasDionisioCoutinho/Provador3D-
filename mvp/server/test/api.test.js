@@ -545,7 +545,7 @@ test('nuvemshop: instalar cadastra a loja no teste grátis, pede o aviso de desi
   const base = await subirComNuvemshop(lojas, http);
   const r = await fetch(`${base}/nuvemshop/instalar?code=abc`, { redirect: 'manual' });
   assert.equal(r.status, 302);
-  assert.equal(r.headers.get('location'), 'https://vestiia.com.br/instalado.html');
+  assert.equal(r.headers.get('location'), 'https://vestiia.com.br/instalado.html?loja=ns-555');
   assert.deepEqual(pedidos[0].corpo, { client_id: '60194', client_secret: 'segredo-teste', grant_type: 'authorization_code', code: 'abc' });
   assert.equal(pedidos[1].token, 'tok-123');
   assert.deepEqual(pedidos[2].corpo, { event: 'app/uninstalled', url: 'https://api.vestiia.com.br/nuvemshop/aviso' });
