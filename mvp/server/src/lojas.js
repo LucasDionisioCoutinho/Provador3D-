@@ -39,8 +39,30 @@ const ESQUEMA = [`
       canal TEXT NOT NULL,    -- 'demo' ou o código da loja
       versao TEXT NOT NULL,   -- versão do texto aceito (TEXTOS_ACEITE)
       prova TEXT NOT NULL     -- id da prova, o mesmo dos logs
+    )`, `
+    -- Assinatura paga pelo Asaas (asaas.js). Só os códigos do Asaas: nome, CPF/CNPJ, e-mail e
+    -- dados de pagamento da loja ficam no Asaas, não aqui.
+    CREATE TABLE IF NOT EXISTS assinaturas (
+      loja TEXT PRIMARY KEY,
+      cliente TEXT NOT NULL,          -- cus_... no Asaas
+      assinatura TEXT NOT NULL,       -- sub_... no Asaas
+      plano TEXT NOT NULL,            -- plano assinado (vira o plano da loja quando o pagamento cai)
+      forma TEXT NOT NULL,            -- 'pix' ou 'cartao'
+      situacao TEXT NOT NULL,         -- aguardando, em_dia, atrasada, cancelada
+      pago_ate TEXT NOT NULL DEFAULT '',  -- AAAA-MM-DD: até quando o que foi pago cobre
+      criada_em TEXT NOT NULL
+    )`, `
+    -- Provas extras já cobradas (uma cobrança por loja e por mês).
+    CREATE TABLE IF NOT EXISTS extras_cobrados (
+      loja TEXT NOT NULL, mes TEXT NOT NULL, pagamento TEXT NOT NULL, valor REAL NOT NULL,
+      PRIMARY KEY (loja, mes)
     )`];
-const TABELAS = { lojas: ['id', 'nome', 'dominios', 'plano', 'extra', 'ativa', 'criada_em'], eventos: ['loja', 'dia', 'tipo', 'peca', 'qtd'], aceites: ['quando', 'canal', 'versao', 'prova'] };
+const TABELAS = {
+  lojas: ['id', 'nome', 'dominios', 'plano', 'extra', 'ativa', 'criada_em'], eventos: ['loja', 'dia', 'tipo', 'peca', 'qtd'], aceites: ['quando', 'canal', 'versao', 'prova'],
+  assinaturas: ['loja', 'cliente', 'assinatura', 'plano', 'forma', 'situacao', 'pago_ate', 'criada_em'], extras_cobrados: ['loja', 'mes', 'pagamento', 'valor'],
+};
+// Dias depois do fim do período pago em que o botão ainda fica no ar (tempo para o Pix cair).
+export const CARENCIA_DIAS = Number(process.env.CARENCIA_DIAS || 5);
 
 /**
  * @param {string} [arquivo] caminho do SQLite local (':memory:' nos testes)
@@ -68,6 +90,15 @@ function criarLojas(db, espelho) {
     mudar: db.prepare('UPDATE lojas SET nome = ?, dominios = ?, plano = ?, extra = ?, ativa = ? WHERE id = ?'),
     apagarEventos: db.prepare('DELETE FROM eventos WHERE loja = ?'),
     apagarLoja: db.prepare('DELETE FROM lojas WHERE id = ?'),
+    assinatura: db.prepare('SELECT * FROM assinaturas WHERE loja = ?'),
+    assinaturaPorId: db.prepare('SELECT * FROM assinaturas WHERE assinatura = ?'),
+    assinaturas: db.prepare('SELECT * FROM assinaturas ORDER BY loja'),
+    salvarAssinatura: db.prepare(`INSERT INTO assinaturas (loja, cliente, assinatura, plano, forma, situacao, pago_ate, criada_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                        ON CONFLICT (loja) DO UPDATE SET cliente = excluded.cliente, assinatura = excluded.assinatura, plano = excluded.plano,
+                        forma = excluded.forma, situacao = excluded.situacao, pago_ate = excluded.pago_ate, criada_em = excluded.criada_em`),
+    apagarAssinatura: db.prepare('DELETE FROM assinaturas WHERE loja = ?'),
+    extra: db.prepare('SELECT * FROM extras_cobrados WHERE loja = ? AND mes = ?'),
+    registrarExtra: db.prepare('INSERT OR IGNORE INTO extras_cobrados (loja, mes, pagamento, valor) VALUES (?, ?, ?, ?)'),
     porPeca: db.prepare("SELECT peca, SUM(qtd) AS n FROM eventos WHERE loja = ? AND dia LIKE ? AND tipo = 'provou' GROUP BY peca ORDER BY n DESC LIMIT ?"),
   };
   // Grava no arquivo local e manda a mesma gravação para o Turso (se houver).
@@ -146,6 +177,7 @@ function criarLojas(db, espelho) {
      * ficam: não têm dado de ninguém e são a prova de que cada foto foi enviada com concordância.
      */
     apagar(id) {
+      gravar(q.apagarAssinatura, [id]);
       gravar(q.apagarEventos, [id]);
       gravar(q.apagarLoja, [id]);
     },
@@ -161,13 +193,29 @@ function criarLojas(db, espelho) {
       gravar(q.evento, [loja, diaDe(quando), tipo, String(peca).slice(0, 120)]);
     },
 
-    /** Situação do mês: provas feitas, limite do plano e se ainda pode provar. */
+    /**
+     * Situação do mês: provas feitas, limite do plano e se ainda pode provar. Loja que assina pelo
+     * Asaas sai do ar quando o período pago acaba há mais de CARENCIA_DIAS (pagamento em atraso
+     * ou assinatura cancelada). Lojas sem assinatura (teste grátis, piloto, combinadas à parte)
+     * não passam por essa conta.
+     */
     uso(loja, quando = new Date()) {
       const plano = PLANOS[loja.plano];
       const provas = q.provasMes.get(loja.id, `${mesDe(quando)}-%`).n;
       const restantes = Math.max(0, plano.provas - provas);
-      return { mes: mesDe(quando), provas, limite: plano.provas, restantes, disponivel: loja.ativa && (restantes > 0 || loja.extra) };
+      const pagamentoEmDia = pagoEmDia(q.assinatura.get(loja.id), quando);
+      return { mes: mesDe(quando), provas, limite: plano.provas, restantes, pagamentoEmDia, disponivel: loja.ativa && pagamentoEmDia && (restantes > 0 || loja.extra) };
     },
+
+    assinatura: (lojaId) => q.assinatura.get(String(lojaId)) || null,
+    assinaturaPorId: (id) => q.assinaturaPorId.get(String(id)) || null,
+    assinaturas: () => q.assinaturas.all(),
+    salvarAssinatura(a) {
+      gravar(q.salvarAssinatura, [a.loja, a.cliente, a.assinatura, a.plano, a.forma, a.situacao, a.pago_ate || '', a.criada_em || new Date().toISOString()]);
+      return q.assinatura.get(a.loja);
+    },
+    extraCobrado: (lojaId, mes) => q.extra.get(lojaId, mes) || null,
+    registrarExtra: (lojaId, mes, pagamento, valor) => gravar(q.registrarExtra, [lojaId, mes, pagamento, valor]),
 
     relatorio(loja, mes = mesDe()) {
       const plano = PLANOS[loja.plano];
@@ -185,6 +233,17 @@ function criarLojas(db, espelho) {
       };
     },
   };
+}
+
+/**
+ * A loja está com o pagamento em dia? Sem assinatura, ou com a primeira cobrança ainda em aberto
+ * (pago_ate vazio: segue no plano que já tinha), sim. Com período pago, até pago_ate + carência.
+ */
+export function pagoEmDia(assinatura, quando = new Date()) {
+  if (!assinatura || !assinatura.pago_ate) return true;
+  const limite = new Date(`${assinatura.pago_ate}T23:59:59-03:00`);
+  limite.setUTCDate(limite.getUTCDate() + CARENCIA_DIAS);
+  return quando <= limite;
 }
 
 // "https://www.Loja.com.br/x, loja.com.br" -> ["www.loja.com.br", "loja.com.br"]

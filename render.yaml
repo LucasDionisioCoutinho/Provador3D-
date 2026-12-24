@@ -1,6 +1,6 @@
 # Configuração do Render (render.com): New > Blueprint > escolha este repositório.
 # As variáveis com "sync: false" são preenchidas no painel (nunca no código): FAL_KEY, LOJAS,
-# AVISO_URL e TURNSTILE_SECRET (as duas últimas são opcionais).
+# AVISO_URL e TURNSTILE_SECRET (as duas últimas são opcionais), ASAAS_API_KEY e ASAAS_WEBHOOK_TOKEN.
 services:
   - type: web
     name: talyo-provador
@@ -57,6 +57,14 @@ services:
       - key: NUVEMSHOP_APP_ID
         sync: false
       - key: NUVEMSHOP_CLIENT_SECRET
+        sync: false
+      # Cobrança própria pelo Asaas (asaas.js). A chave da API e o token do webhook são secretos.
+      # ASAAS_URL vazio = produção; para testar sem dinheiro: https://api-sandbox.asaas.com/v3
+      - key: ASAAS_API_KEY
+        sync: false
+      - key: ASAAS_WEBHOOK_TOKEN
+        sync: false
+      - key: ASAAS_URL
         sync: false
 
   # Site de apresentação (vestiia.com.br): a versão 3D em site-3d, montada pelo Vite (a pasta

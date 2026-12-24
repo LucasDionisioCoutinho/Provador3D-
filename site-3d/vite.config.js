@@ -24,7 +24,7 @@ export default defineConfig({
     chunkSizeWarningLimit: 600,
     // Páginas: o site, a que a Nuvemshop abre depois de instalar o app e a de privacidade.
     rolldownOptions: {
-      input: { site: 'index.html', instalado: 'instalado.html', privacidade: 'privacidade.html' },
+      input: { site: 'index.html', instalado: 'instalado.html', privacidade: 'privacidade.html', assinar: 'assinar.html' },
     },
   },
 });

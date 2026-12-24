@@ -1,0 +1,60 @@
+/* Página "Assinar": formulário num cartão de vidro, opções como cartões clicáveis. */
+.assinatura h1 { margin-bottom: .4rem; }
+.assinatura .sub { color: var(--suave); margin: 0 0 1.6rem; }
+
+.grupo { border: 0; margin: 0 0 1.6rem; padding: 1.4rem 0 0; border-top: 1px solid var(--linha); min-width: 0; }
+.grupo legend { float: left; width: 100%; padding: 0; margin-bottom: 1rem; font-family: var(--titulo); font-weight: 600; font-size: 1.1rem; color: var(--gelo); }
+.grupo legend + * { clear: both; }
+.nota { font-size: .9rem; color: var(--suave); margin: .8rem 0 0; }
+.nota a { color: var(--azul); }
+
+/* Opções (plano e forma de pagamento): o rádio fica escondido, o cartão inteiro é clicável. */
+.planos-opcoes, .formas { display: grid; gap: .75rem; }
+@media (min-width: 620px) { .planos-opcoes { grid-template-columns: repeat(3, 1fr); } .formas { grid-template-columns: 1fr 1fr; } }
+.opcao { position: relative; display: block; cursor: pointer; }
+.opcao input { position: absolute; opacity: 0; pointer-events: none; }
+.opcao-caixa {
+  position: relative; display: flex; flex-direction: column; gap: .2rem; height: 100%; padding: 1.1rem 1.1rem 1rem;
+  border-radius: 16px; border: 1px solid var(--linha); background: rgb(255 255 255 / .03); transition: border-color .2s, background .2s, box-shadow .2s;
+}
+.opcao-caixa b { font-family: var(--titulo); color: var(--gelo); font-size: 1.05rem; }
+.opcao-caixa .valor { font-family: var(--titulo); font-weight: 700; color: var(--gelo); font-size: 1.25rem; }
+.opcao-caixa .valor small { font-size: .8rem; font-weight: 500; color: var(--suave); }
+.opcao-caixa .detalhe { font-size: .9rem; color: var(--suave); line-height: 1.45; }
+.opcao-caixa .fita { top: -10px; left: 1rem; }
+.opcao:hover .opcao-caixa { border-color: rgb(255 255 255 / .22); }
+.opcao input:checked + .opcao-caixa { border-color: var(--roxo-claro); background: rgb(122 0 255 / .12); box-shadow: 0 0 0 1px var(--roxo-claro) inset, 0 0 28px rgb(122 0 255 / .25); }
+.opcao input:focus-visible + .opcao-caixa { outline: 2px solid var(--azul); outline-offset: 3px; }
+.planos-opcoes .opcao-caixa { padding-top: 1.3rem; }
+
+/* Campos de texto */
+.campo { display: block; margin-bottom: 1rem; }
+.campo[hidden] { display: none; }
+.campo span { display: block; font-size: .92rem; font-weight: 500; color: var(--texto); margin-bottom: .4rem; }
+.campo input {
+  width: 100%; min-height: 50px; padding: .75rem 1rem; border-radius: 12px; border: 1px solid rgb(255 255 255 / .16);
+  background: rgb(0 0 0 / .25); color: var(--gelo); font: inherit; font-size: 1rem; transition: border-color .2s, box-shadow .2s;
+}
+.campo input::placeholder { color: rgb(255 255 255 / .35); }
+.campo input:focus { outline: none; border-color: var(--azul); box-shadow: 0 0 0 3px rgb(0 163 255 / .2); }
+.loja-identificada { margin: 0 0 1rem; padding: .7rem 1rem; border-radius: 12px; font-size: .95rem; color: var(--gelo); background: rgb(0 163 255 / .1); border: 1px solid rgb(0 163 255 / .35); }
+
+.captcha { min-height: 65px; margin: .25rem 0 1rem; }
+.erro-msg { margin: 0 0 1rem; padding: .75rem 1rem; border-radius: 12px; color: #ffd2c2; background: rgb(255 120 80 / .12); border: 1px solid rgb(255 120 80 / .4); }
+.assinatura .botao-grande { width: 100%; }
+.assinatura .botao:disabled { opacity: .6; cursor: wait; transform: none; }
+.seguro { display: flex; gap: .6rem; align-items: flex-start; margin: 1rem 0 0; font-size: .88rem; color: var(--suave); }
+.seguro svg { flex: none; width: 20px; height: 20px; color: var(--azul); margin-top: .1rem; }
+
+/* Volta do pagamento */
+.concluida { text-align: center; }
+.concluida .sub { max-width: 30rem; margin-inline: auto; }
+.concluida .acoes { justify-content: center; }
+.selo-ok {
+  position: relative; display: grid; place-items: center; width: 76px; height: 76px; margin: 0 auto 1.25rem; border-radius: 50%;
+  background: linear-gradient(145deg, var(--roxo-claro), var(--roxo) 55%, var(--azul)); color: #fff;
+  box-shadow: 0 0 0 8px rgb(122 0 255 / .15), 0 12px 36px rgb(122 0 255 / .55), 0 0 40px rgb(0 163 255 / .3);
+}
+.selo-ok svg { width: 36px; height: 36px; }
+/* Os links do cartão são azuis (privacidade.css); os botões continuam com texto branco. */
+.assinatura a.botao { color: #fff; text-decoration: none; }

@@ -3,6 +3,7 @@ import { criarApp } from './app.js';
 import { escolherMotor, escolherMotorReserva } from '../motores/index.js';
 import { abrirBanco, lerLojasConfig } from './lojas.js';
 import { criarEspelho } from './espelho.js';
+import { criarAsaas, cobrarExtras } from './asaas.js';
 
 const porta = Number(process.env.PORT || 3001);
 const motor = escolherMotor();
@@ -24,6 +25,16 @@ if (turso) {
 } else console.warn('[turso] TURSO_URL/TURSO_TOKEN não configurados: os dados ficam só neste disco.');
 const daConfig = lojas.sincronizar(lerLojasConfig(process.env.LOJAS)).length;
 const servidor = criarApp({ motor, lojas }).listen(porta, (erro) => erro || console.log(`Provador em http://localhost:${porta}  (motor: ${motores}; lojas cadastradas: ${daConfig})`));
+// Provas extras do mês anterior viram cobrança no Asaas. Confere ao subir e a cada 6 horas
+// (no Render grátis o servidor dorme; a conta é feita quando ele acorda). Não cobra duas vezes.
+const asaas = criarAsaas();
+if (asaas.ativo) {
+  const cobrar = () => cobrarExtras({ lojas, asaas })
+    .then((f) => f.length && console.log(`[asaas] provas extras cobradas: ${f.map((x) => `${x.loja} ${x.mes} R$ ${x.valor}`).join('; ')}`))
+    .catch((e) => console.error(`[asaas] cobrança de extras falhou: ${e.message}`));
+  setTimeout(cobrar, 60e3);
+  setInterval(cobrar, 6 * 3600e3).unref();
+}
 servidor.on('error', (e) => {
   console.error(e.code === 'EADDRINUSE'
     ? `A porta ${porta} já está em uso: o provador já está rodando em outro terminal. Feche aquele (Ctrl+C) ou use outra PORT no .env.`

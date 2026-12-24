@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0b0f">
+  <meta name="robots" content="noindex">
+  <title>Assinar · Vestiia</title>
+  <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+</head>
+<body class="pagina-texto pagina-assinar">
+  <!-- Assinatura do plano: a loja escolhe o plano e a forma de pagamento; o pagamento em si
+       (Pix ou cartão) é feito na página do Asaas. ?plano=essencial escolhe o plano,
+       ?loja=ns-123 identifica a loja (vem da página "instalado"), ?ok=1 é a volta do pagamento. -->
+  <div class="fundo" aria-hidden="true">
+    <span class="brilho brilho-1"></span>
+    <span class="brilho brilho-2"></span>
+  </div>
+
+  <header class="topo rolado">
+    <div class="caixa topo-linha">
+      <a class="marca" href="/" aria-label="Vestiia, início"><img src="/img/logo-escuro.svg" alt="Vestiia" width="298" height="64"></a>
+      <a class="botao botao-pequeno botao-vidro" href="/">Voltar ao site</a>
+    </div>
+  </header>
+
+  <main class="caixa caixa-estreita texto">
+    <form class="documento vidro assinatura" id="form" novalidate>
+      <h1>Assine a <span class="gradiente">Vestiia</span></h1>
+      <p class="sub">Plano mensal, sem fidelidade. Cancele quando quiser.</p>
+
+      <fieldset class="grupo">
+        <legend>1. Escolha o plano</legend>
+        <div class="planos-opcoes">
+          <label class="opcao">
+            <input type="radio" name="plano" value="start">
+            <span class="opcao-caixa"><b>Start</b><span class="valor">R$ 79,90<small>/mês</small></span><span class="detalhe">80 provas por mês</span></span>
+          </label>
+          <label class="opcao">
+            <input type="radio" name="plano" value="essencial" checked>
+            <span class="opcao-caixa"><span class="fita">Mais indicado</span><b>Essencial</b><span class="valor">R$ 149,90<small>/mês</small></span><span class="detalhe">200 provas por mês</span></span>
+          </label>
+          <label class="opcao">
+            <input type="radio" name="plano" value="profissional">
+            <span class="opcao-caixa"><b>Profissional</b><span class="valor">R$ 299,90<small>/mês</small></span><span class="detalhe">500 provas por mês</span></span>
+          </label>
+        </div>
+        <p class="nota">Precisa de mais de 500 provas? <a data-wa="Olá! Minha loja precisa de mais de 500 provas por mês. Quero saber do plano Avançado da Vestiia." href="#">Fale com a gente</a> sobre o plano Avançado.</p>
+      </fieldset>
+
+      <fieldset class="grupo">
+        <legend>2. Dados da loja</legend>
+        <p class="loja-identificada" id="loja-identificada" hidden>Loja identificada pela instalação do app.</p>
+        <label class="campo" id="campo-site">
+          <span>Endereço do site da loja</span>
+          <input name="site" type="text" inputmode="url" autocomplete="url" placeholder="minhaloja.com.br" maxlength="120">
+        </label>
+        <label class="campo">
+          <span>Nome ou razão social</span>
+          <input name="nome" type="text" autocomplete="organization" maxlength="100" required>
+        </label>
+        <label class="campo">
+          <span>CPF ou CNPJ</span>
+          <input name="documento" type="text" inputmode="numeric" autocomplete="off" maxlength="18" required>
+        </label>
+        <label class="campo">
+          <span>E-mail para receber as faturas</span>
+          <input name="email" type="email" autocomplete="email" maxlength="120" required>
+        </label>
+      </fieldset>
+
+      <fieldset class="grupo">
+        <legend>3. Forma de pagamento</legend>
+        <div class="formas">
+          <label class="opcao">
+            <input type="radio" name="forma" value="pix" checked>
+            <span class="opcao-caixa"><b>Pix</b><span class="detalhe">Pague a primeira com Pix e, se quiser, autorize o Pix Automático: as próximas saem sozinhas.</span></span>
+          </label>
+          <label class="opcao">
+            <input type="radio" name="forma" value="cartao">
+            <span class="opcao-caixa"><b>Cartão de crédito</b><span class="detalhe">Cobrado todo mês no cartão, sem você precisar lembrar.</span></span>
+          </label>
+        </div>
+      </fieldset>
+
+      <div id="captcha" class="captcha"></div>
+      <p class="erro-msg" id="erro" role="alert" hidden></p>
+
+      <button class="botao botao-grande" type="submit" id="enviar">Ir para o pagamento</button>
+      <p class="seguro">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></g></svg>
+        <span>O pagamento é feito na página segura do Asaas, nosso parceiro de cobrança. A Vestiia não vê os dados do seu cartão.</span>
+      </p>
+    </form>
+
+    <section class="documento vidro assinatura concluida" id="ok" hidden>
+      <div class="selo-ok" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+      </div>
+      <h1>Pagamento <span class="gradiente">recebido!</span></h1>
+      <p class="sub">Obrigado por assinar a Vestiia. O seu plano é ativado assim que o pagamento é confirmado, normalmente em poucos minutos. As próximas faturas chegam no seu e-mail.</p>
+      <div class="acoes">
+        <a class="botao" data-wa="Olá! Acabei de assinar a Vestiia." href="#">Falar no WhatsApp</a>
+        <a class="botao botao-vidro" href="/">Voltar ao site</a>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/src/assinar.js"></script>
+</body>
+</html>
