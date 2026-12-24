@@ -410,15 +410,40 @@ test('teste grátis: 30 provas; aviso ao dono com metade usada e no fim, uma vez
 
   assert.equal((await provarNaLoja(base, { loja: 'loja-t', origem })).status, 200);
   assert.equal(avisos().length, 1);
-  assert.match(avisos()[0], /15 de 30 provas do mês \(50%\)/);
+  assert.match(avisos()[0], /15 de 30 provas do teste \(50%\)/);
   assert.equal((await provarNaLoja(base, { loja: 'loja-t', origem })).status, 200);
   assert.equal(avisos().length, 1, 'a 16ª não avisa de novo');
 
   for (let i = 0; i < 13; i++) lojas.registrar('loja-t', 'provou', 'Camiseta');
   assert.equal((await provarNaLoja(base, { loja: 'loja-t', origem })).status, 200, 'a 30ª passa');
   assert.equal(avisos().length, 2);
-  assert.match(avisos()[1], /usou as 30 provas do mês\. O botão saiu do site/);
+  assert.match(avisos()[1], /usou as 30 provas do teste\. O botão saiu do site até a loja assinar/);
   assert.equal((await provarNaLoja(base, { loja: 'loja-t', origem })).status, 429, 'a 31ª não');
+});
+
+test('teste grátis: acaba em 7 dias ou 30 provas, o que vier primeiro; não renova no mês seguinte', () => {
+  const lojas = abrirBanco(':memory:');
+  const l = lojas.criar({ id: 'loja-d', nome: 'D', dominios: 'd.com.br', plano: 'teste' });
+  const criada = new Date(l.criada_em);
+  const dias = (n) => new Date(criada.getTime() + n * 86400000);
+  assert.equal(lojas.uso(l, dias(6.9)).disponivel, true, 'dentro dos 7 dias');
+  assert.equal(lojas.uso(l, dias(7.1)).disponivel, false, 'passou dos 7 dias, mesmo sem usar');
+  assert.equal(lojas.uso(l, dias(7.1)).restantes, 0);
+
+  // 30 provas antes dos 7 dias: acaba, e o mês seguinte não devolve as provas.
+  for (let i = 0; i < 30; i++) lojas.registrar('loja-d', 'provou', 'Camisa', dias(i < 20 ? 0 : 1));
+  assert.equal(lojas.uso(l, dias(2)).disponivel, false, '30 provas usadas');
+  assert.equal(lojas.uso(l, dias(2)).provas, 30);
+
+  // Com "extra" ligado por engano, o teste não passa do limite.
+  const e = lojas.criar({ id: 'loja-e', nome: 'E', dominios: 'e.com.br', plano: 'teste', extra: true });
+  for (let i = 0; i < 30; i++) lojas.registrar('loja-e', 'provou', 'Camisa');
+  assert.equal(lojas.uso(e).disponivel, false);
+
+  // Assinou: vale o plano pago, contado por mês.
+  const p = lojas.atualizar('loja-e', { plano: 'start' });
+  assert.equal(lojas.uso(p).disponivel, true);
+  assert.equal(lojas.uso(p, dias(40)).disponivel, true, 'plano pago não tem prazo de 7 dias');
 });
 
 async function provarNaDemo(base, { roupa = 'demo-camisa-listrada', origem = 'https://vestiia.com.br', id, cf, aceite = 'demo-2026-12-19' } = {}) {

@@ -63,6 +63,16 @@ const TABELAS = {
 };
 // Dias depois do fim do período pago em que o botão ainda fica no ar (tempo para o Pix cair).
 export const CARENCIA_DIAS = Number(process.env.CARENCIA_DIAS || 5);
+// Teste grátis: acaba em TESTE_DIAS dias a contar da instalação ou nas provas do plano 'teste'
+// (contadas no total, não por mês), o que vier primeiro. Reinstalar não reinicia o teste.
+export const TESTE_DIAS = Number(process.env.TESTE_DIAS || 7);
+
+/** Até quando vai o teste grátis da loja (data e hora, ISO). */
+export function fimDoTeste(loja) {
+  const fim = new Date(loja.criada_em);
+  fim.setUTCDate(fim.getUTCDate() + TESTE_DIAS);
+  return fim.toISOString();
+}
 
 /**
  * @param {string} [arquivo] caminho do SQLite local (':memory:' nos testes)
@@ -83,6 +93,7 @@ function criarLojas(db, espelho) {
     inserir: db.prepare('INSERT INTO lojas (id, nome, dominios, plano, extra, ativa, criada_em) VALUES (?, ?, ?, ?, ?, 1, ?)'),
     evento: db.prepare(`INSERT INTO eventos (loja, dia, tipo, peca, qtd) VALUES (?, ?, ?, ?, 1)
                         ON CONFLICT (loja, dia, tipo, peca) DO UPDATE SET qtd = qtd + 1`),
+    provasTotal: db.prepare("SELECT COALESCE(SUM(qtd), 0) AS n FROM eventos WHERE loja = ? AND tipo = 'provou'"),
     provasMes: db.prepare("SELECT COALESCE(SUM(qtd), 0) AS n FROM eventos WHERE loja = ? AND tipo = 'provou' AND dia LIKE ?"),
     porTipo: db.prepare('SELECT tipo, SUM(qtd) AS n FROM eventos WHERE loja = ? AND dia LIKE ? GROUP BY tipo'),
     aceite: db.prepare('INSERT INTO aceites (quando, canal, versao, prova) VALUES (?, ?, ?, ?)'),
@@ -201,6 +212,13 @@ function criarLojas(db, espelho) {
      */
     uso(loja, quando = new Date()) {
       const plano = PLANOS[loja.plano];
+      if (loja.plano === 'teste') {
+        const provas = q.provasTotal.get(loja.id).n;
+        const fim = fimDoTeste(loja);
+        const restantes = quando > new Date(fim) ? 0 : Math.max(0, plano.provas - provas);
+        // Sem prova extra no teste: acabou, o botão sai até a loja assinar.
+        return { mes: mesDe(quando), provas, limite: plano.provas, restantes, pagamentoEmDia: true, fimTeste: fim, disponivel: loja.ativa && restantes > 0 };
+      }
       const provas = q.provasMes.get(loja.id, `${mesDe(quando)}-%`).n;
       const restantes = Math.max(0, plano.provas - provas);
       const pagamentoEmDia = pagoEmDia(q.assinatura.get(loja.id), quando);

@@ -17,9 +17,12 @@ export function conferirAviso(loja, uso, enviar = enviarAviso) {
   const plano = PLANOS[loja.plano];
   for (const f of plano?.avisos || []) {
     if (uso.provas !== Math.ceil(uso.limite * f)) continue;
+    const teste = loja.plano === 'teste';
     const texto = f >= 1
-      ? `${loja.nome} (${plano.nome}) usou as ${uso.limite} provas do mês.${loja.extra ? ' Segue cobrando prova extra.' : ' O botão saiu do site até virar o mês.'}`
-      : `${loja.nome} (${plano.nome}) usou ${uso.provas} de ${uso.limite} provas do mês (${Math.round(f * 100)}%).`;
+      ? (teste
+        ? `${loja.nome} (${plano.nome}) usou as ${uso.limite} provas do teste. O botão saiu do site até a loja assinar.`
+        : `${loja.nome} (${plano.nome}) usou as ${uso.limite} provas do mês.${loja.extra ? ' Segue cobrando prova extra.' : ' O botão saiu do site até virar o mês.'}`)
+      : `${loja.nome} (${plano.nome}) usou ${uso.provas} de ${uso.limite} provas ${teste ? 'do teste' : 'do mês'} (${Math.round(f * 100)}%).`;
     enviar(texto, loja.plano === 'teste' ? 'Teste gratis em uso: hora de oferecer o plano' : 'Uso do plano');
     return texto;
   }
