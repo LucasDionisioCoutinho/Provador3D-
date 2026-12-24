@@ -4,7 +4,7 @@
 // Nada é gravado em disco; IP e id viram um hash com sal que muda todo dia.
 import crypto from 'node:crypto';
 
-const POR_VISITANTE = Number(process.env.LIMITE_DIARIO || 5);
+const POR_VISITANTE = Number(process.env.LIMITE_DIARIO || 10);
 const POR_IP = Number(process.env.LIMITE_DIARIO_IP || 30);
 // Demonstração do site (vestiia.com.br): quem paga é a Vestiia, então o limite é bem menor,
 // e há um teto do dia somando todo mundo.

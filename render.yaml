@@ -37,7 +37,7 @@ services:
       - key: FILA_MAX
         value: "40"
       - key: LIMITE_DIARIO
-        value: "5"
+        value: "10"
       - key: LIMITE_DIARIO_IP
         value: "30"
       # Demonstração do site: de onde pode ser chamada, provas por pessoa, por IP e teto do dia.

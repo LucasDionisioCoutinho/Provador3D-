@@ -6,7 +6,9 @@ import sharp from 'sharp';
 import { criarApp } from '../src/app.js';
 import { ErroMotor } from '../motores/erros.js';
 import { abrirBanco, lerLojasConfig } from '../src/lojas.js';
-import { LIMITES_DEMO } from '../src/limite.js';
+import { LIMITES, LIMITES_DEMO } from '../src/limite.js';
+const N = LIMITES.POR_VISITANTE;
+LIMITES.POR_IP = 1000; // os testes saem todos do mesmo IP; o teto por IP não pode atrapalhar a conta
 import crypto from 'node:crypto';
 
 process.env.BANCO = ':memory:'; // testes nunca tocam o banco de verdade
@@ -44,7 +46,7 @@ test('foto boa: devolve JPEG e cabeçalhos', async () => {
   const r = await enviar(base, { foto: await fotoBoa() });
   assert.equal(r.status, 200);
   assert.equal(r.headers.get('content-type'), 'image/jpeg');
-  assert.equal(r.headers.get('x-provas-restantes'), '4');
+  assert.equal(r.headers.get('x-provas-restantes'), String(N - 1));
   assert.equal((await sharp(r.corpo).metadata()).format, 'jpeg');
 });
 
@@ -89,18 +91,18 @@ test('sem foto ou peça inexistente: 400', async () => {
   assert.equal((await enviar(base, { foto: await fotoBoa(), roupa: '../../etc/passwd' })).status, 400);
 });
 
-test('limite: 5 provas por visitante por dia, a 6ª recebe 429', async () => {
+test('limite: N provas por visitante por dia, a seguinte recebe 429', async () => {
   const base = await subir(motorOk);
   const foto = await fotoBoa();
   const status = [];
-  for (let i = 0; i < 6; i++) status.push((await enviar(base, { foto, id: 'mesma-cliente' })).status);
-  assert.deepEqual(status, [200, 200, 200, 200, 200, 429]);
+  for (let i = 0; i <= N; i++) status.push((await enviar(base, { foto, id: 'mesma-cliente' })).status);
+  assert.deepEqual(status, [...Array(N).fill(200), 429]);
   const r = await enviar(base, { foto, id: 'mesma-cliente' });
   assert.match(r.corpo.mensagem, /Volte amanhã/);
   // erro de foto não gasta prova
   const outra = await enviar(base, { foto: Buffer.from('x'), id: 'outra' });
   assert.equal(outra.status, 415);
-  assert.equal((await enviar(base, { foto, id: 'outra' })).headers.get('x-provas-restantes'), '4');
+  assert.equal((await enviar(base, { foto, id: 'outra' })).headers.get('x-provas-restantes'), String(N - 1));
 });
 
 test('motor lotado: mensagem amigável (503) e a prova é devolvida', async () => {
@@ -108,7 +110,7 @@ test('motor lotado: mensagem amigável (503) e a prova é devolvida', async () =
   const r = await enviar(base, { foto: await fotoBoa(), id: 'c1' });
   assert.equal(r.status, 503);
   assert.match(r.corpo.mensagem, /lotado/);
-  assert.equal(r.headers.get('x-provas-restantes'), '5');
+  assert.equal(r.headers.get('x-provas-restantes'), String(N));
 });
 
 test('timeout: motor que demora mais que o limite recebe 504 e é cancelado', async () => {
@@ -172,7 +174,7 @@ test('peça da loja por URL: só aceita HTTPS do CDN da Nuvemshop e um tipo vál
     form.append('foto', new Blob([await fotoBoa()], { type: 'image/jpeg' }), 'f.jpg');
     const r = await fetch(`${base}/api/provar`, { method: 'POST', body: form, headers: { 'X-Visitante': `u${++visitante}` } });
     assert.equal(r.status, 400, url);
-    assert.equal(r.headers.get('x-provas-restantes'), '5', 'recusa não gasta prova');
+    assert.equal(r.headers.get('x-provas-restantes'), String(N), 'recusa não gasta prova');
   }
 });
 
@@ -251,7 +253,7 @@ test('cenário trocado pela IA: tenta de novo; se repetir, recusa sem mostrar e 
     const r2 = await provarDaLoja(base, { url: 'https://dcdn-us.mitiendanube.com/stores/1/vestido-b-1024-1024.webp', tipo: 'overall', nome: 'Vestido Longo' });
     assert.equal(r2.status, 502);
     assert.match(r2.corpo.mensagem, /Tente outra foto/);
-    assert.equal(r2.headers.get('x-provas-restantes'), '5', 'falha da IA não gasta prova da cliente');
+    assert.equal(r2.headers.get('x-provas-restantes'), String(N), 'falha da IA não gasta prova da cliente');
   });
 });
 

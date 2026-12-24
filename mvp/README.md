@@ -14,7 +14,7 @@ mvp/
 │   ├── src/
 │   │   ├── app.js          rotas: POST /api/provar, GET /api/catalogo, /api/limite, /api/saude
 │   │   ├── validacao.js    formato, tamanho, resolução e luz da foto
-│   │   ├── limite.js       5 provas por visitante por dia
+│   │   ├── limite.js       10 provas por visitante por dia
 │   │   ├── lojas.js        lojas cadastradas, provas do mês e relatório (SQLite em dados/)
 │   │   ├── planos.js       planos e preços
 │   │   ├── fila.js         fila simples (1 rodando, 5 esperando)
@@ -169,7 +169,7 @@ Registre em `motores/index.js` e use `MOTOR=meu-motor`. Para erros, lance `ErroM
 
 ## Controle de custo
 
-- 5 provas por visitante por dia (id aleatório guardado no navegador), mais um teto de 30 por IP para quem apaga o id. Prova que falha por culpa do motor (lotado, fora do ar, timeout) não conta.
+- 10 provas por visitante por dia (id aleatório guardado no navegador), mais um teto de 30 por IP para quem apaga o id. Prova que falha por culpa do motor (lotado, fora do ar, timeout) não conta.
 - Fila (todas as lojas juntas): 8 provas rodando e até 40 esperando (`FILA_CONCORRENCIA`, `FILA_MAX`); acima disso, resposta imediata "o provador está lotado". O servidor só espera a IA, então o teto real é o limite de concorrência da conta no fal.ai: os dois devem bater.
 - Timeout de 60 s (incluindo o tempo na fila); a chamada ao motor é cancelada.
 
