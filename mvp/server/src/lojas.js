@@ -62,11 +62,26 @@ const ESQUEMA = [`
     CREATE TABLE IF NOT EXISTS ajustes (
       loja TEXT PRIMARY KEY,
       dados TEXT NOT NULL
+    )`, `
+    -- E-mail de contato do lojista (da conta na Nuvemshop, da assinatura ou do cadastro), só
+    -- para os avisos do teste, a cobrança e o relatório do mês (email.js).
+    CREATE TABLE IF NOT EXISTS contatos (
+      loja TEXT PRIMARY KEY,
+      email TEXT NOT NULL,
+      origem TEXT NOT NULL,           -- nuvemshop, assinatura ou cadastro
+      atualizado_em TEXT NOT NULL
+    )`, `
+    -- E-mails já enviados (cada um uma vez só). chave: '' ou o mês do relatório.
+    CREATE TABLE IF NOT EXISTS emails (
+      loja TEXT NOT NULL, tipo TEXT NOT NULL, chave TEXT NOT NULL,
+      quando TEXT NOT NULL, situacao TEXT NOT NULL DEFAULT 'enviado',
+      PRIMARY KEY (loja, tipo, chave)
     )`];
 const TABELAS = {
   lojas: ['id', 'nome', 'dominios', 'plano', 'extra', 'ativa', 'criada_em'], eventos: ['loja', 'dia', 'tipo', 'peca', 'qtd'], aceites: ['quando', 'canal', 'versao', 'prova'],
   assinaturas: ['loja', 'cliente', 'assinatura', 'plano', 'forma', 'situacao', 'pago_ate', 'criada_em'], extras_cobrados: ['loja', 'mes', 'pagamento', 'valor'],
   ajustes: ['loja', 'dados'],
+  contatos: ['loja', 'email', 'origem', 'atualizado_em'], emails: ['loja', 'tipo', 'chave', 'quando', 'situacao'],
 };
 // Dias depois do fim do período pago em que o botão ainda fica no ar (tempo para o Pix cair).
 export const CARENCIA_DIAS = Number(process.env.CARENCIA_DIAS || 5);
@@ -120,6 +135,12 @@ function criarLojas(db, espelho) {
     ajustes: db.prepare('SELECT dados FROM ajustes WHERE loja = ?'),
     salvarAjustes: db.prepare('INSERT INTO ajustes (loja, dados) VALUES (?, ?) ON CONFLICT (loja) DO UPDATE SET dados = excluded.dados'),
     apagarAjustes: db.prepare('DELETE FROM ajustes WHERE loja = ?'),
+    contato: db.prepare('SELECT * FROM contatos WHERE loja = ?'),
+    salvarContato: db.prepare('INSERT INTO contatos (loja, email, origem, atualizado_em) VALUES (?, ?, ?, ?) ON CONFLICT (loja) DO UPDATE SET email = excluded.email, origem = excluded.origem, atualizado_em = excluded.atualizado_em'),
+    apagarContato: db.prepare('DELETE FROM contatos WHERE loja = ?'),
+    emailEnviado: db.prepare('SELECT * FROM emails WHERE loja = ? AND tipo = ? AND chave = ?'),
+    registrarEmail: db.prepare('INSERT OR IGNORE INTO emails (loja, tipo, chave, quando, situacao) VALUES (?, ?, ?, ?, ?)'),
+    apagarEmails: db.prepare('DELETE FROM emails WHERE loja = ?'),
     porPeca: db.prepare("SELECT peca, SUM(qtd) AS n FROM eventos WHERE loja = ? AND dia LIKE ? AND tipo = 'provou' GROUP BY peca ORDER BY n DESC LIMIT ?"),
   };
   // Grava no arquivo local e manda a mesma gravação para o Turso (se houver).
@@ -192,6 +213,7 @@ function criarLojas(db, espelho) {
           if (l.ativa === false) this.atualizar(l.id, { ativa: false });
         }
         if (l.ajustes !== undefined) this.salvarAjustes(l.id, l.ajustes || {});
+        if (l.email) this.salvarContato(l.id, l.email, 'cadastro');
       }
       return this.listar();
     },
@@ -201,6 +223,8 @@ function criarLojas(db, espelho) {
      * ficam: não têm dado de ninguém e são a prova de que cada foto foi enviada com concordância.
      */
     apagar(id) {
+      gravar(q.apagarEmails, [id]);
+      gravar(q.apagarContato, [id]);
       gravar(q.apagarAjustes, [id]);
       gravar(q.apagarAssinatura, [id]);
       gravar(q.apagarEventos, [id]);
@@ -220,6 +244,21 @@ function criarLojas(db, espelho) {
       else gravar(q.salvarAjustes, [id, JSON.stringify(limpos)]);
       return limpos;
     },
+
+    contato: (id) => q.contato.get(String(id || '')) || null,
+    /** Guarda o e-mail de contato da loja (ignora endereço inválido). */
+    salvarContato(id, email, origem) {
+      const e = String(email || '').trim().toLowerCase();
+      if (!q.loja.get(id) || !/^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/.test(e) || e.length > 120) return null;
+      const atual = q.contato.get(id);
+      // Prioridade: o informado na assinatura > o do cadastro (LOJAS) > o da conta na Nuvemshop.
+      const peso = { nuvemshop: 1, cadastro: 2, assinatura: 3 };
+      if (atual && (peso[atual.origem] || 0) > (peso[origem] || 0)) return atual;
+      gravar(q.salvarContato, [id, e, origem, new Date().toISOString()]);
+      return q.contato.get(id);
+    },
+    emailEnviado: (loja, tipo, chave = '') => !!q.emailEnviado.get(loja, tipo, chave),
+    registrarEmail: (loja, tipo, chave = '', quando = new Date(), situacao = 'enviado') => gravar(q.registrarEmail, [loja, tipo, chave, quando.toISOString(), situacao]),
 
     registrarAceite(canal, versao, prova, quando = new Date()) {
       gravar(q.aceite, [quando.toISOString(), String(canal).slice(0, 40), String(versao).slice(0, 40), String(prova).slice(0, 16)]);

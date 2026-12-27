@@ -37,7 +37,7 @@ Exemplo com a loja demo da Nuvemshop e uma loja nova:
 ```json
 [
   {"id":"ns-8654435","nome":"Vestiia Demo","dominios":"talyodemo.lojavirtualnuvem.com.br","plano":"piloto"},
-  {"id":"moda-bela","nome":"Moda Bela","dominios":"modabela.com.br","plano":"teste"}
+  {"id":"moda-bela","nome":"Moda Bela","dominios":"modabela.com.br","plano":"teste","email":"dona@modabela.com.br"}
 ]
 ```
 
@@ -45,6 +45,8 @@ Exemplo com a loja demo da Nuvemshop e uma loja nova:
   passo 3.
 - **dominios:** o endereço do site, sem `https://` e sem `www`. O `www` e outros subdomínios já
   valem. Se a loja tiver mais de um endereço, separe por vírgula.
+- **email:** o e-mail do lojista. É para lá que vão as boas-vindas, os avisos do fim do teste e o
+  relatório do mês. Se ele assinar com outro e-mail, passa a valer o da assinatura.
 - **plano:** `teste` (7 dias ou 30 provas), `start`, `essencial`, `profissional`, `avancado` ou
   `piloto`.
 

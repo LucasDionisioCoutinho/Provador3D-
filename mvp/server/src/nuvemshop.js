@@ -74,13 +74,15 @@ export function rotasNuvemshop({ lojas, http = chamar }) {
       // Reinstalação: mantém plano e contagem; só reativa e atualiza nome e domínios.
       if (existe) lojas.atualizar(nova.id, { nome: nova.nome, dominios: nova.dominios, ativa: true });
       else lojas.criar({ ...nova, plano: 'teste' });
+      // E-mail da conta da loja na Nuvemshop: para os avisos do teste e o relatório do mês (email.js).
+      lojas.salvarContato(nova.id, dados.email, 'nuvemshop');
 
       // Aviso quando a loja desinstalar (a Nuvemshop apaga esse pedido sozinha na desinstalação).
       await http(`${URL_API}/${storeId}/webhooks`, { metodo: 'POST', token: t.access_token, corpo: { event: 'app/uninstalled', url: `${api()}/nuvemshop/aviso` } })
         .catch((e) => log(`[nuvemshop] aviso de desinstalação não criado para ${nova.id}: ${e.message}`));
 
       log(`[nuvemshop] ${existe ? 'reinstalou' : 'instalou'}: ${nova.id} (${nova.dominios.join(', ')})`);
-      enviarAviso(`${nova.nome} ${existe ? 'reinstalou' : 'instalou'} o provador pela Nuvemshop (${nova.dominios[0] || nova.id}).${existe ? '' : ' Teste grátis de 30 provas começou.'}`, 'Nova loja na Nuvemshop');
+      enviarAviso(`${nova.nome} ${existe ? 'reinstalou' : 'instalou'} o provador pela Nuvemshop (${nova.dominios[0] || nova.id}).${existe ? '' : ' Teste grátis (7 dias ou 30 provas) começou.'}`, 'Nova loja na Nuvemshop');
       return res.redirect(302, `${site()}/instalado.html?loja=${encodeURIComponent(nova.id)}`);
     } catch (e) {
       log(`[nuvemshop] instalação falhou: ${String(e.message).slice(0, 300)}`);

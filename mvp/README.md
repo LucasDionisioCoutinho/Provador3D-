@@ -123,6 +123,10 @@ A loja instala pela loja de aplicativos da Nuvemshop, com um clique (app #60194 
 
 Configure no portal: redirecionamento `https://api.vestiia.com.br/nuvemshop/instalar` e os três avisos de privacidade em `https://api.vestiia.com.br/nuvemshop/privacidade`. No servidor: `NUVEMSHOP_APP_ID` e `NUVEMSHOP_CLIENT_SECRET`. Lojas que se instalam sozinhas ficam no banco: com o Turso configurado, elas sobrevivem a reinícios.
 
+## E-mails para lojistas
+
+Com `RESEND_API_KEY` (resend.com, domínio vestiia.com.br verificado), o servidor confere a cada 15 minutos (`server/src/email.js`) e manda, uma vez cada: boas-vindas (loja nova), teste grátis acabando (último dia ou 5 provas restantes), teste acabou (o botão saiu do site) e o relatório do mês anterior (dia 1 a 5, só para loja que teve o botão no ar). O e-mail do lojista vem da conta na Nuvemshop (na instalação), do formulário de assinatura ou do campo `email` da variável LOJAS; nessa ordem de prioridade: assinatura, LOJAS, Nuvemshop. Os envios ficam na tabela `emails` (nada é mandado duas vezes). `EMAILS=off` desliga.
+
 ## Colocar no site da loja
 
 ```html

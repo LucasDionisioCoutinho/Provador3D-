@@ -66,6 +66,9 @@ services:
         sync: false
       - key: ASAAS_URL
         sync: false
+      # E-mails para lojistas pela Resend (email.js): chave com "Sending access" do domínio vestiia.com.br.
+      - key: RESEND_API_KEY
+        sync: false
 
   # Site de apresentação (vestiia.com.br): a versão 3D em site-3d, montada pelo Vite (a pasta
   # dist sai pronta). Site estático é grátis no Render e não gasta as horas do plano free.

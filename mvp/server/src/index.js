@@ -4,6 +4,7 @@ import { escolherMotor, escolherMotorReserva } from '../motores/index.js';
 import { abrirBanco, lerLojasConfig } from './lojas.js';
 import { criarEspelho } from './espelho.js';
 import { criarAsaas, cobrarExtras } from './asaas.js';
+import { criarEmail, rotinaEmails } from './email.js';
 
 const porta = Number(process.env.PORT || 3001);
 const motor = escolherMotor();
@@ -35,6 +36,14 @@ if (asaas.ativo) {
   setTimeout(cobrar, 60e3);
   setInterval(cobrar, 6 * 3600e3).unref();
 }
+// E-mails para os lojistas (boas-vindas, fim do teste, relatório do mês): confere a cada 15 min.
+const email = criarEmail();
+if (email.ativo) {
+  const conferirEmails = () => rotinaEmails({ lojas, email })
+    .catch((e) => console.error(`[email] rotina falhou: ${e.message}`));
+  setTimeout(conferirEmails, 90e3);
+  setInterval(conferirEmails, 15 * 60e3).unref();
+} else console.warn('[email] RESEND_API_KEY não configurada: e-mails para lojistas desligados.');
 servidor.on('error', (e) => {
   console.error(e.code === 'EADDRINUSE'
     ? `A porta ${porta} já está em uso: o provador já está rodando em outro terminal. Feche aquele (Ctrl+C) ou use outra PORT no .env.`

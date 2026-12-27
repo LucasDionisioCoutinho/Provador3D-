@@ -166,6 +166,7 @@ export function rotasAsaas({ lojas, asaas }) {
         loja: loja.id, cliente: cliente.id, assinatura: assinatura.id, plano, forma,
         situacao: 'aguardando', pago_ate: atual?.pago_ate || '', criada_em: new Date().toISOString(),
       });
+      lojas.salvarContato(loja.id, email, 'assinatura'); // avisos e relatório vão para quem assinou
       const url = await primeiraFatura(asaas, assinatura.id);
       log(`[asaas] assinatura criada: ${loja.id} (${plano}, ${forma})`);
       return res.json({ url });
