@@ -160,17 +160,23 @@
 
 /* Botão "Provar em mim" que o widget põe na página de produto da loja (fora do modal).
    Contorno na cor do texto da loja, para combinar com qualquer tema. */
-.pv-gatilho {
-  display: flex; align-items: center; justify-content: center; gap: 8px;
-  width: 100%; min-height: 48px; margin-top: 10px; padding: 0 20px;
+/* O botão fica dentro do tema da loja, que costuma ter regras fortes para "button" (sem borda,
+   sem fundo, texto em maiúsculas...). Seletor repetido e !important nas partes que dão a cara do
+   botão, para nenhum tema desmanchá-lo; raio e cor continuam vindo do "Comprar" da loja. */
+button.pv-gatilho.pv-gatilho {
+  display: flex !important; align-items: center; justify-content: center; gap: 8px;
+  box-sizing: border-box !important; width: 100% !important; max-width: 100%; min-height: 48px !important; height: auto !important;
+  margin: 10px 0 0 !important; padding: 0 20px !important;
   grid-column: 1 / -1; flex: 1 0 100%; /* linha inteira quando o "Comprar" fica numa grade ou flex */
-  border: 2px solid var(--pv-cor-loja, currentColor); border-radius: 6px; background: transparent; color: var(--pv-cor-loja, inherit);
-  font: inherit; font-weight: 700; letter-spacing: 0.02em; cursor: pointer;
+  border: 2px solid var(--pv-cor-loja, currentColor) !important; border-radius: var(--pv-raio-loja, 6px);
+  background: transparent !important; color: var(--pv-cor-loja, inherit) !important; box-shadow: none !important;
+  font: inherit; font-weight: 700 !important; letter-spacing: 0.02em; text-transform: none !important; text-decoration: none !important;
+  opacity: 1 !important; visibility: visible !important; cursor: pointer;
 }
-.pv-gatilho:hover { background: rgb(0 0 0 / 0.05); }
+button.pv-gatilho.pv-gatilho:hover { background: rgb(0 0 0 / 0.05) !important; }
 /* data-estilo="cheio": botão preenchido na cor da loja */
-.pv-gatilho.pv-cheio { background: var(--pv-cor-loja, #111); color: var(--pv-cor-loja-texto, #fff); border-color: transparent; }
-.pv-gatilho.pv-cheio:hover { filter: brightness(1.1); }
+button.pv-gatilho.pv-gatilho.pv-cheio { background: var(--pv-cor-loja, #111) !important; color: var(--pv-cor-loja-texto, #fff) !important; border-color: transparent !important; }
+button.pv-gatilho.pv-gatilho.pv-cheio:hover { filter: brightness(1.1); }
 .pv-gatilho:focus-visible { outline: 3px solid var(--pv-cor-loja, currentColor); outline-offset: 3px; }
 
 /* Resultado na página de produto: escolher o tamanho e pôr no carrinho da loja. */

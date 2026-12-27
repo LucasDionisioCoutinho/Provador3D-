@@ -158,7 +158,7 @@ export function Provador({ aberto, onFechar, api = '', roupaInicial, pecaExterna
                     <label key={o.valor} className={o.disponivel ? '' : 'pv-indisponivel'}>
                       <input type="radio" name="pv-tamanho" value={o.valor} disabled={!o.disponivel}
                         checked={tamanho === o.valor} onChange={() => setTamanho(o.valor)} />
-                      <span>{o.valor}</span>
+                      <span>{o.texto || o.valor}</span>
                     </label>
                   ))}
                 </fieldset>

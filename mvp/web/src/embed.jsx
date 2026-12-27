@@ -4,8 +4,9 @@
 // confere o plano e o domínio; se a loja estiver sem provas no mês ou desativada, o botão não aparece.
 // data-loja="Nome" (opcional) é o nome mostrado no aviso de privacidade; sem ele, vem do cadastro.
 //
-// Em loja Nuvemshop, o botão "Provar em mim" aparece sozinho abaixo do "Comprar" em toda
-// página de produto de roupa (lê nome e foto da própria página). Para desligar: data-auto="off".
+// O botão "Provar em mim" aparece sozinho abaixo do "Comprar" em toda página de produto de
+// roupa, em qualquer plataforma (Nuvemshop, Shopify, WooCommerce, Tray, VTEX, site próprio...):
+// veja como a página é lida em widget/pagina.js. Para desligar: data-auto="off".
 // Visual (opcional), para cada loja combinar com o próprio tema:
 //   data-cor="#ff6a00"      cor do botão e dos destaques do provador (padrão: a cor do texto da loja)
 //   data-estilo="cheio"     botão preenchido na cor; o padrão é "contorno"
@@ -17,7 +18,7 @@ import { createRoot } from 'react-dom/client';
 import { useEffect, useState } from 'react';
 import { Provador } from './widget/Provador.jsx';
 import { usarArquivosDe } from './widget/checarFoto.js';
-import { pecaDaPagina, lugarDoBotao, tamanhosDaPagina, comprarNaPagina } from './widget/nuvemshop.js';
+import { pecaDaPagina, lugarDoBotao, tamanhosDaPagina, comprarNaPagina, acharComprar, ehComprar, diagnostico } from './widget/pagina.js';
 import { usarLoja, buscarLoja, registrarEvento } from './widget/api.js';
 import css from './widget/provador.css?inline';
 
@@ -31,6 +32,8 @@ const textoBotao = script?.dataset.texto || 'Provar em mim';
 const cor = script?.dataset.cor || '';
 const cheio = script?.dataset.estilo === 'cheio';
 const marca = script?.dataset.marca !== 'off';
+// Ajustes da loja no cadastro (seletores para sites que a leitura automática não entende).
+let ajustes = {};
 
 // Lê "#ff6a00" ou "rgb(255, 106, 0)" / "rgba(...)" e devolve [r, g, b, alfa].
 function lerCor(texto) {
@@ -54,12 +57,13 @@ function usarCor(texto) {
 }
 if (cor) usarCor(cor);
 // A janela usa as fontes da loja: a do texto e a dos títulos (nome do produto).
-document.documentElement.style.setProperty('--pv-fonte-loja', getComputedStyle(document.body).fontFamily);
+function copiarFonteDaLoja() {
+  document.documentElement.style.setProperty('--pv-fonte-loja', getComputedStyle(document.body).fontFamily);
+}
 function copiarFonteDoTitulo() {
   const titulo = document.querySelector('h1');
   if (titulo) document.documentElement.style.setProperty('--pv-fonte-titulo-loja', getComputedStyle(titulo).fontFamily);
 }
-copiarFonteDoTitulo();
 
 // Sem data-cor: copia a cor de fundo do botão "Comprar" (se for uma cor de verdade, não branco/transparente).
 let corCopiada = false;
@@ -75,7 +79,7 @@ function copiarCorDoComprar(comprar) {
 // Relatório da loja: depois de uma prova, o próximo clique em "Comprar" conta como compra após prova.
 let esperandoCompra = null;
 document.addEventListener('click', (e) => {
-  if (esperandoCompra && e.target.closest('[data-store="product-buy-button"]')) {
+  if (esperandoCompra && ehComprar(e.target, document, ajustes)) {
     registrarEvento(api, 'comprou_apos_prova', esperandoCompra);
     esperandoCompra = null;
   }
@@ -90,19 +94,30 @@ function Widget() {
       if (b) { e.preventDefault(); registrarEvento(api, 'abriu', b.dataset.provadorRoupa); setRoupa(b.dataset.provadorRoupa); return; }
       if (e.target.closest('.pv-gatilho')) {
         e.preventDefault();
-        const peca = pecaDaPagina();
+        const peca = pecaDaPagina(document, window, ajustes);
         registrarEvento(api, 'abriu', peca?.nome);
         setExterna(peca);
       }
     };
     document.addEventListener('click', clique);
-    window.Provador = { abrir: (id) => setRoupa(id), abrirPeca: (peca) => setExterna(peca) };
+    window.Provador = {
+      abrir: (id) => setRoupa(id),
+      abrirPeca: (peca) => setExterna(peca),
+      // Para conferir uma loja: o que o provador enxerga nesta página. Com mostrar, põe o botão
+      // mesmo sem a loja liberada no servidor (só na tela de quem testa).
+      diagnostico: (opcoes = {}) => {
+        if (opcoes.ajustes) ajustes = opcoes.ajustes;
+        if (opcoes.mostrar) colocarBotao();
+        if (opcoes.comprar !== undefined) return comprarNaPagina(opcoes.comprar, document, ajustes); // marca o tamanho e clica no "Comprar"
+        return diagnostico(document, window, ajustes);
+      },
+    };
     return () => document.removeEventListener('click', clique);
   }, []);
   const fechar = () => { setRoupa(null); setExterna(null); };
   // Na página de produto da loja: escolher o tamanho e pôr no carrinho direto do resultado.
-  const compra = externa && document.querySelector('[data-store="product-buy-button"]')
-    ? { tamanhos: () => tamanhosDaPagina(), comprar: (t) => comprarNaPagina(t) } : null;
+  const compra = externa && acharComprar(document, ajustes)
+    ? { tamanhos: () => tamanhosDaPagina(document, ajustes), comprar: (t) => comprarNaPagina(t, document, ajustes) } : null;
   return <Provador aberto={!!roupa || !!externa} roupaInicial={roupa} pecaExterna={externa} api={api} loja={nomeLoja || 'esta loja'} marca={marca} compra={compra} onFechar={fechar}
     onProvou={(peca) => { esperandoCompra = peca?.nome || 'peça'; }} />;
 }
@@ -111,23 +126,25 @@ function Widget() {
 // (troca de tamanho/cor), então o botão é recolocado se sumir.
 let botaoContado = false;
 function colocarBotao() {
-  const peca = pecaDaPagina();
-  if (!peca || document.querySelector('.pv-gatilho')) return;
-  const lugar = lugarDoBotao();
+  if (document.querySelector('.pv-gatilho')) return; // já está na página (checagem barata primeiro)
+  const peca = pecaDaPagina(document, window, ajustes);
+  if (!peca) return;
+  const lugar = lugarDoBotao(document, ajustes);
   if (!lugar) return;
   const botao = document.createElement('button');
   botao.type = 'button';
   botao.className = cheio ? 'pv-gatilho pv-cheio' : 'pv-gatilho';
   botao.textContent = textoBotao;
   // Copia o arredondamento do "Comprar" da loja, para o botão parecer parte do tema.
-  const comprar = document.querySelector('[data-store="product-buy-button"]');
+  const comprar = acharComprar(document, ajustes);
   if (comprar) {
     botao.style.borderRadius = getComputedStyle(comprar).borderRadius;
     document.documentElement.style.setProperty('--pv-raio-loja', getComputedStyle(comprar).borderRadius);
   }
   copiarCorDoComprar(comprar);
   copiarFonteDoTitulo();
-  lugar.insertAdjacentElement('afterend', botao);
+  if (lugar.como === 'dentro') lugar.el.appendChild(botao);
+  else lugar.el.insertAdjacentElement('afterend', botao);
   // O tema pode redesenhar e o botão ser recolocado: conta uma vez por página.
   if (!botaoContado) { botaoContado = true; registrarEvento(api, 'botao', peca.nome); }
 }
@@ -137,10 +154,16 @@ const estilo = document.createElement('style');
 estilo.textContent = css;
 document.head.appendChild(estilo);
 
-const raiz = document.createElement('div');
-raiz.id = 'provador-virtual';
-document.body.appendChild(raiz);
-createRoot(raiz).render(<Widget />);
+// Lojas fora da Nuvemshop podem colar a tag no <head>, antes de existir o <body>: espera a página.
+function iniciar() {
+  copiarFonteDaLoja();
+  copiarFonteDoTitulo();
+  const raiz = document.createElement('div');
+  raiz.id = 'provador-virtual';
+  document.body.appendChild(raiz);
+  createRoot(raiz).render(<Widget />);
+  if (automatico) iniciarBotao();
+}
 
 // Só mostra o botão se o servidor liberar: loja ativa, site certo e provas no mês
 // (sem código de loja, só se o servidor aceitar sites sem cadastro).
@@ -148,6 +171,7 @@ async function iniciarBotao() {
   const situacao = await buscarLoja(api);
   if (!situacao?.disponivel) return;
   nomeLoja ||= situacao.nome || '';
+  if (situacao.ajustes && typeof situacao.ajustes === 'object') ajustes = situacao.ajustes;
   colocarBotao();
   let agendado = false;
   new MutationObserver(() => {
@@ -157,4 +181,5 @@ async function iniciarBotao() {
   }).observe(document.body, { childList: true, subtree: true });
 }
 
-if (automatico) iniciarBotao();
+if (document.body) iniciar();
+else document.addEventListener('DOMContentLoaded', iniciar, { once: true });

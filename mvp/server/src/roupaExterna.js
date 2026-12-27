@@ -1,4 +1,4 @@
-// Foto da peça vinda direto da loja (ex.: CDN de imagens da Nuvemshop), sem catálogo manual.
+// Foto da peça vinda direto da página da loja (Nuvemshop, Shopify, WooCommerce...), sem catálogo manual.
 // Por segurança, só baixa de domínios liberados, só HTTPS, sem seguir redirecionamentos,
 // com limite de tamanho e de tempo: ninguém consegue usar o provador para buscar outra coisa.
 import sharp from 'sharp';
@@ -13,18 +13,39 @@ export class ErroRoupa extends Error {
   constructor(mensagem, status = 400) { super(mensagem); this.status = status; }
 }
 
-/** Domínios de imagem aceitos (e seus subdomínios). Padrão: CDN da Nuvemshop/Tiendanube. */
+// CDNs de imagem das plataformas de loja mais usadas no Brasil (e seus subdomínios). Além
+// deles, vale o próprio site da loja (os domínios do cadastro) e os domínios em ajustes.imagens.
+export const CDNS_DE_LOJA = [
+  'mitiendanube.com', 'nuvemshop.com.br', // Nuvemshop
+  'cdn.shopify.com', 'shopifycdn.com', // Shopify (lojas novas também servem pelo próprio domínio, /cdn/shop/)
+  'vteximg.com.br', 'vtexassets.com', 'vtexcommercestable.com.br', // VTEX
+  'tcdn.com.br', // Tray
+  'awsli.com.br', // Loja Integrada
+  'wixstatic.com', // Wix
+  'wp.com', // WordPress/WooCommerce com o CDN do Jetpack
+  'yampi.me', 'yampi.io', // Yampi
+  'dooca.store', 'bagypro.com', // Bagy
+  'magazord.com.br', // Magazord
+  'res.cloudinary.com', 'imgix.net', // CDNs de imagem usados por sites próprios
+];
+
+/** Domínios de imagem aceitos (e seus subdomínios): IMAGENS_PERMITIDAS substitui a lista padrão. */
 function dominiosPermitidos() {
-  return (process.env.IMAGENS_PERMITIDAS || 'mitiendanube.com,nuvemshop.com.br')
-    .split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+  const env = process.env.IMAGENS_PERMITIDAS;
+  return (env ? env.split(',') : CDNS_DE_LOJA).map((s) => s.trim().toLowerCase()).filter(Boolean);
 }
 
-export function urlPermitida(texto) {
+/**
+ * A URL pode ser baixada? Só HTTPS, sem usuário, senha ou porta, e de um domínio liberado:
+ * os CDNs de loja ou `extras` (o site da loja que pediu a prova e os domínios dos ajustes dela).
+ */
+export function urlPermitida(texto, extras = []) {
   let url;
   try { url = new URL(texto); } catch { return null; }
   if (url.protocol !== 'https:' || url.username || url.password || url.port) return null;
   const host = url.hostname.toLowerCase();
-  return dominiosPermitidos().some((d) => host === d || host.endsWith('.' + d)) ? url : null;
+  if (/^[\d.]+$|^\[|^localhost$|\.local$|\.internal$/.test(host)) return null; // nada de IP ou rede interna
+  return [...dominiosPermitidos(), ...extras].some((d) => host === d || host.endsWith('.' + d)) ? url : null;
 }
 
 export function tipoValido(tipo) {
@@ -32,8 +53,8 @@ export function tipoValido(tipo) {
 }
 
 /** Baixa a foto da peça e devolve um JPEG em fundo branco, no máximo 1536 px. */
-export async function baixarRoupa(texto) {
-  const url = urlPermitida(texto);
+export async function baixarRoupa(texto, extras = []) {
+  const url = urlPermitida(texto, extras);
   if (!url) throw new ErroRoupa('Esta peça não pode ser provada aqui.');
   const chave = url.href;
   if (cache.has(chave)) return cache.get(chave);

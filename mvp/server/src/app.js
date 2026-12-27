@@ -116,7 +116,10 @@ export function criarApp(opcoes = {}) {
   app.get('/api/loja', (req, res) => {
     const r = lojaDoPedido(req);
     if (r.erro || !r.loja) return res.json({ disponivel: !r.erro && !exigirLoja });
-    res.json({ nome: r.loja.nome, disponivel: lojas.uso(r.loja).disponivel });
+    // Ajustes (seletores CSS) só para sites que a leitura automática não entende; os domínios de
+    // imagem ficam aqui no servidor.
+    const { imagens, ...ajustes } = lojas.ajustes(r.loja.id);
+    res.json({ nome: r.loja.nome, disponivel: lojas.uso(r.loja).disponivel, ...(Object.keys(ajustes).length ? { ajustes } : {}) });
   });
 
   // Números para o relatório da loja (contadores por dia, sem dados da cliente). O widget manda
@@ -166,12 +169,16 @@ export function criarApp(opcoes = {}) {
     };
 
     try {
-      // A peça vem do catálogo (id) ou direto da página da loja (URL da foto + tipo).
+      // A peça vem do catálogo (id) ou direto da página da loja (URL da foto + tipo). A foto da
+      // página só pode vir dos CDNs de loja, do site da loja que pediu ou dos domínios dos ajustes
+      // dela (quem pediu ainda é conferido pela origem, logo abaixo).
       const externa = !demo && !!req.body?.roupaUrl;
+      const lojaPedida = externa ? lojas.buscar(String(req.get('X-Loja') || req.query.loja || req.body?.loja || '').slice(0, 40)) : null;
+      const imagensDaLoja = lojaPedida ? [...lojaPedida.dominios, ...(lojas.ajustes(lojaPedida.id).imagens || [])] : [];
       const item = demo
         ? catalogo.find((r) => r.demo && r.id === req.body?.roupa)
         : externa
-        ? (urlPermitida(req.body.roupaUrl) && tipoValido(req.body.tipo) ? { id: 'loja', tipo: req.body.tipo, fotoPeca: 'auto', nome: String(req.body.nome || '').slice(0, 200) } : null)
+        ? (urlPermitida(req.body.roupaUrl, imagensDaLoja) && tipoValido(req.body.tipo) ? { id: 'loja', tipo: req.body.tipo, fotoPeca: 'auto', nome: String(req.body.nome || '').slice(0, 200) } : null)
         : catalogo.find((r) => r.id === req.body?.roupa);
       if (!item) return responder(400, { erro: 'roupa', mensagem: externa ? 'Esta peça não pode ser provada aqui.' : 'Escolha uma peça do catálogo.' });
       nomePeca = item.nome || item.id;
@@ -197,7 +204,7 @@ export function criarApp(opcoes = {}) {
       }
 
       foto = await validarFoto(req.file?.buffer);
-      let roupa = externa ? await baixarRoupa(req.body.roupaUrl) : await imagemDaRoupa(item);
+      let roupa = externa ? await baixarRoupa(req.body.roupaUrl, imagensDaLoja) : await imagemDaRoupa(item);
       let usado = motor;
       // Recorte da foto da peça (pontos medidos pelo widget): em calça e peça inteira, só tira os
       // pés da modelo, para a roupa chegar maior. O topo fica inteiro, para gola, alça e decote

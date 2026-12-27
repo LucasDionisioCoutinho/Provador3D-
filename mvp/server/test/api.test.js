@@ -667,7 +667,7 @@ test('turso: o que foi gravado volta quando o servidor reinicia (lojas, provas d
   // "Reinício": banco local novo e vazio, carregado do Turso.
   const depois = abrirBanco(':memory:', espelho());
   const n = await depois.carregar();
-  assert.deepEqual(n, { lojas: 1, eventos: 1, aceites: 1, assinaturas: 0, extras_cobrados: 0 });
+  assert.deepEqual(n, { lojas: 1, eventos: 1, aceites: 1, assinaturas: 0, extras_cobrados: 0, ajustes: 0 });
   const loja = depois.buscar('ns-123');
   assert.equal(loja.plano, 'essencial', 'mudança de plano guardada');
   assert.equal(depois.uso(loja).provas, 2, 'provas do mês continuam contadas');
@@ -676,7 +676,7 @@ test('turso: o que foi gravado volta quando o servidor reinicia (lojas, provas d
   depois.apagar('ns-123');
   await depois.esvaziar();
   const terceiro = abrirBanco(':memory:', espelho());
-  assert.deepEqual(await terceiro.carregar(), { lojas: 0, eventos: 0, aceites: 1, assinaturas: 0, extras_cobrados: 0 }, 'apagar a loja some no Turso; aceite fica');
+  assert.deepEqual(await terceiro.carregar(), { lojas: 0, eventos: 0, aceites: 1, assinaturas: 0, extras_cobrados: 0, ajustes: 0 }, 'apagar a loja some no Turso; aceite fica');
 });
 
 test('turso: falha de rede é tentada de novo, em ordem', async () => {
@@ -689,5 +689,83 @@ test('turso: falha de rede é tentada de novo, em ordem', async () => {
   lojas.registrar('loja-r', 'provou', 'Camisa');
   await lojas.esvaziar();
   const outra = abrirBanco(':memory:', criarEspelho({ url: 'https://x.turso.io', token: 't', http: turso.http }));
-  assert.deepEqual(await outra.carregar(), { lojas: 1, eventos: 1, aceites: 0, assinaturas: 0, extras_cobrados: 0 });
+  assert.deepEqual(await outra.carregar(), { lojas: 1, eventos: 1, aceites: 0, assinaturas: 0, extras_cobrados: 0, ajustes: 0 });
+});
+
+// ---------- Lojas fora da Nuvemshop ----------
+
+test('fora da Nuvemshop: a foto da peça pode vir do site da loja, de CDN de loja ou dos ajustes; nunca de outro lugar', async () => {
+  const { urlPermitida } = await import('../src/roupaExterna.js');
+  const extras = ['minhaloja.com.br', 'img.cdnproprio.net'];
+  assert.ok(urlPermitida('https://minhaloja.com.br/wp-content/uploads/2026/12/vestido.jpg', extras), 'site da loja');
+  assert.ok(urlPermitida('https://www.minhaloja.com.br/cdn/shop/files/x.jpg', extras), 'subdomínio da loja');
+  assert.ok(urlPermitida('https://img.cdnproprio.net/a.webp', extras), 'domínio dos ajustes');
+  assert.ok(urlPermitida('https://cdn.shopify.com/s/files/1/a.jpg'), 'Shopify');
+  assert.ok(urlPermitida('https://lojax.vteximg.com.br/arquivos/ids/1-1200-1200/a.jpg'), 'VTEX');
+  assert.ok(urlPermitida('https://images.tcdn.com.br/img/a.jpg'), 'Tray');
+  assert.ok(urlPermitida('https://cdn.awsli.com.br/a.jpg'), 'Loja Integrada');
+  assert.equal(urlPermitida('https://outraloja.com.br/a.jpg', extras), null, 'site de outra loja');
+  assert.equal(urlPermitida('https://minhaloja.com.br.evil.io/a.jpg', extras), null, 'domínio parecido');
+  assert.equal(urlPermitida('https://10.0.0.5/a.jpg', ['10.0.0.5']), null, 'IP nunca');
+  assert.equal(urlPermitida('https://localhost/a.jpg', ['localhost']), null, 'rede interna nunca');
+  assert.equal(urlPermitida('https://minhaloja.com.br:8443/a.jpg', extras), null, 'porta');
+});
+
+test('fora da Nuvemshop: prova com a foto do próprio site da loja; outra loja não usa esse domínio', async () => {
+  const lojas = abrirBanco(':memory:');
+  lojas.criar({ id: 'loja-woo', nome: 'Loja Woo', dominios: 'lojawoo.com.br', plano: 'essencial' });
+  lojas.criar({ id: 'loja-out', nome: 'Outra', dominios: 'outra.com.br', plano: 'essencial' });
+  const base = await subirComLojas(lojas);
+  const fetchOriginal = globalThis.fetch;
+  const peca = await sharp({ create: { width: 500, height: 800, channels: 3, background: '#553333' } }).jpeg().toBuffer();
+  globalThis.fetch = (url, op) => String(url).startsWith('https://lojawoo.com.br/')
+    ? Promise.resolve(new Response(peca, { headers: { 'content-type': 'image/jpeg' } }))
+    : fetchOriginal(url, op);
+  const provarCom = async (loja, origem) => {
+    const form = new FormData();
+    form.append('roupaUrl', 'https://lojawoo.com.br/wp-content/uploads/2026/12/vestido-floral.jpg');
+    form.append('tipo', 'overall'); form.append('nome', 'Vestido Floral');
+    form.append('aceite', 'widget-2026-12-19');
+    form.append('foto', new Blob([await fotoBoa()], { type: 'image/jpeg' }), 'f.jpg');
+    return (await fetchOriginal(`${base}/api/provar`, { method: 'POST', body: form, headers: { 'X-Visitante': `w${++visitante}`, 'X-Loja': loja, Origin: origem } })).status;
+  };
+  try {
+    assert.equal(await provarCom('loja-woo', 'https://www.lojawoo.com.br'), 200);
+    assert.equal(await provarCom('loja-out', 'https://outra.com.br'), 400, 'a foto de outra loja é recusada');
+  } finally {
+    globalThis.fetch = fetchOriginal;
+  }
+});
+
+test('ajustes da loja: validados, vindos da variável LOJAS, entregues ao widget sem os domínios de imagem', async () => {
+  const lojas = abrirBanco(':memory:');
+  lojas.sincronizar([{ id: 'loja-sp', nome: 'Site Próprio', dominios: 'siteproprio.com.br', plano: 'start',
+    ajustes: { foto: '.galeria img', comprar: '#comprar', imagens: 'https://img.siteproprio.net/' } }]);
+  assert.deepEqual(lojas.ajustes('loja-sp'), { foto: '.galeria img', comprar: '#comprar', imagens: ['img.siteproprio.net'] });
+  assert.throws(() => lojas.salvarAjustes('loja-sp', { script: 'alert(1)' }), /campo desconhecido/);
+  assert.throws(() => lojas.salvarAjustes('loja-sp', { tipo: 'sapato' }), /tipo/);
+  assert.throws(() => lojas.salvarAjustes('loja-sp', { foto: '' }), /seletor/);
+
+  const base = await subirComLojas(lojas);
+  const r = await (await fetch(`${base}/api/loja?loja=loja-sp`, { headers: { Origin: 'https://siteproprio.com.br' } })).json();
+  assert.deepEqual(r, { nome: 'Site Próprio', disponivel: true, ajustes: { foto: '.galeria img', comprar: '#comprar' } });
+
+  lojas.sincronizar([{ id: 'loja-sp', dominios: 'siteproprio.com.br', plano: 'start', ajustes: {} }]);
+  assert.deepEqual(lojas.ajustes('loja-sp'), {}, 'ajustes vazios apagam');
+  lojas.salvarAjustes('loja-sp', { foto: 'img' });
+  lojas.apagar('loja-sp');
+  assert.deepEqual(lojas.ajustes('loja-sp'), {}, 'apagar a loja apaga os ajustes');
+});
+
+test('LOJAS no reinício não desfaz a assinatura paga: o plano assinado continua', () => {
+  const lojas = abrirBanco(':memory:');
+  const lista = [{ id: 'loja-pg', nome: 'Paga', dominios: 'paga.com.br', plano: 'teste' }];
+  lojas.sincronizar(lista);
+  lojas.salvarAssinatura({ loja: 'loja-pg', cliente: 'cus_1', assinatura: 'sub_1', plano: 'essencial', forma: 'pix', situacao: 'em_dia', pago_ate: '2027-01-27' });
+  lojas.atualizar('loja-pg', { plano: 'essencial' });
+  lojas.sincronizar(lista); // reinício do servidor
+  assert.equal(lojas.buscar('loja-pg').plano, 'essencial');
+  lojas.salvarAssinatura({ loja: 'loja-pg', cliente: 'cus_1', assinatura: 'sub_1', plano: 'essencial', forma: 'pix', situacao: 'cancelada', pago_ate: '2027-01-27' });
+  lojas.sincronizar(lista);
+  assert.equal(lojas.buscar('loja-pg').plano, 'teste', 'cancelada: volta a valer a lista');
 });

@@ -56,10 +56,17 @@ const ESQUEMA = [`
     CREATE TABLE IF NOT EXISTS extras_cobrados (
       loja TEXT NOT NULL, mes TEXT NOT NULL, pagamento TEXT NOT NULL, valor REAL NOT NULL,
       PRIMARY KEY (loja, mes)
+    )`, `
+    -- Ajustes para lojas fora da Nuvemshop cujo site a leitura automática não entende (JSON):
+    -- seletores CSS de foto, nome, "Comprar" e lugar do botão, e domínios extras de imagem.
+    CREATE TABLE IF NOT EXISTS ajustes (
+      loja TEXT PRIMARY KEY,
+      dados TEXT NOT NULL
     )`];
 const TABELAS = {
   lojas: ['id', 'nome', 'dominios', 'plano', 'extra', 'ativa', 'criada_em'], eventos: ['loja', 'dia', 'tipo', 'peca', 'qtd'], aceites: ['quando', 'canal', 'versao', 'prova'],
   assinaturas: ['loja', 'cliente', 'assinatura', 'plano', 'forma', 'situacao', 'pago_ate', 'criada_em'], extras_cobrados: ['loja', 'mes', 'pagamento', 'valor'],
+  ajustes: ['loja', 'dados'],
 };
 // Dias depois do fim do período pago em que o botão ainda fica no ar (tempo para o Pix cair).
 export const CARENCIA_DIAS = Number(process.env.CARENCIA_DIAS || 5);
@@ -110,6 +117,9 @@ function criarLojas(db, espelho) {
     apagarAssinatura: db.prepare('DELETE FROM assinaturas WHERE loja = ?'),
     extra: db.prepare('SELECT * FROM extras_cobrados WHERE loja = ? AND mes = ?'),
     registrarExtra: db.prepare('INSERT OR IGNORE INTO extras_cobrados (loja, mes, pagamento, valor) VALUES (?, ?, ?, ?)'),
+    ajustes: db.prepare('SELECT dados FROM ajustes WHERE loja = ?'),
+    salvarAjustes: db.prepare('INSERT INTO ajustes (loja, dados) VALUES (?, ?) ON CONFLICT (loja) DO UPDATE SET dados = excluded.dados'),
+    apagarAjustes: db.prepare('DELETE FROM ajustes WHERE loja = ?'),
     porPeca: db.prepare("SELECT peca, SUM(qtd) AS n FROM eventos WHERE loja = ? AND dia LIKE ? AND tipo = 'provou' GROUP BY peca ORDER BY n DESC LIMIT ?"),
   };
   // Grava no arquivo local e manda a mesma gravação para o Turso (se houver).
@@ -174,11 +184,14 @@ function criarLojas(db, espelho) {
      */
     sincronizar(lista) {
       for (const l of lista) {
-        if (q.loja.get(l.id)) this.atualizar(l.id, { nome: l.nome, dominios: l.dominios, plano: l.plano, extra: l.extra, ativa: l.ativa });
+        // Loja com assinatura paga (Asaas) em dia ou em atraso: o plano é o que ela assinou, não o da lista.
+        const assinou = ['em_dia', 'atrasada'].includes(q.assinatura.get(l.id)?.situacao);
+        if (q.loja.get(l.id)) this.atualizar(l.id, { nome: l.nome, dominios: l.dominios, plano: assinou ? undefined : l.plano, extra: l.extra, ativa: l.ativa });
         else {
           this.criar(l);
           if (l.ativa === false) this.atualizar(l.id, { ativa: false });
         }
+        if (l.ajustes !== undefined) this.salvarAjustes(l.id, l.ajustes || {});
       }
       return this.listar();
     },
@@ -188,9 +201,24 @@ function criarLojas(db, espelho) {
      * ficam: não têm dado de ninguém e são a prova de que cada foto foi enviada com concordância.
      */
     apagar(id) {
+      gravar(q.apagarAjustes, [id]);
       gravar(q.apagarAssinatura, [id]);
       gravar(q.apagarEventos, [id]);
       gravar(q.apagarLoja, [id]);
+    },
+
+    /** Ajustes da loja (objeto; vazio se não tiver). */
+    ajustes(id) {
+      const linha = q.ajustes.get(String(id || ''));
+      try { return linha ? JSON.parse(linha.dados) : {}; } catch { return {}; }
+    },
+    /** Grava os ajustes (validados). Objeto vazio apaga. */
+    salvarAjustes(id, dados) {
+      if (!q.loja.get(id)) throw new Error(`loja não encontrada: ${id}`);
+      const limpos = validarAjustes(dados);
+      if (!Object.keys(limpos).length) gravar(q.apagarAjustes, [id]);
+      else gravar(q.salvarAjustes, [id, JSON.stringify(limpos)]);
+      return limpos;
     },
 
     registrarAceite(canal, versao, prova, quando = new Date()) {
@@ -270,7 +298,27 @@ function normalizarDominios(texto) {
   return [...new Set(lista.map((d) => d.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/[/:].*$/, '')).filter((d) => /^[a-z0-9.-]+\.[a-z]{2,}$/.test(d)))];
 }
 
-/** O pedido veio do site da loja? Aceita o domínio e seus subdomínios (www., loja.). */
+// Ajustes aceitos. Seletores CSS vão para o widget (são públicos, como o resto da página);
+// "imagens": domínios extras de onde a foto da peça pode ser baixada (CDN próprio da loja).
+const SELETORES = ['produto', 'foto', 'nome', 'comprar', 'lugar', 'tamanho', 'areaProduto'];
+export function validarAjustes(dados) {
+  if (!dados || typeof dados !== 'object' || Array.isArray(dados)) throw new Error('ajustes precisa ser um objeto: {"foto": ".produto img", ...}');
+  const limpos = {};
+  for (const [k, v] of Object.entries(dados)) {
+    if (SELETORES.includes(k)) {
+      if (typeof v !== 'string' || !v.trim() || v.length > 300) throw new Error(`ajustes.${k}: um seletor CSS de até 300 caracteres`);
+      limpos[k] = v.trim();
+    } else if (k === 'tipo') {
+      if (!['upper', 'lower', 'overall'].includes(v)) throw new Error('ajustes.tipo: upper, lower ou overall');
+      limpos.tipo = v;
+    } else if (k === 'imagens') {
+      const lista = normalizarDominios(v);
+      if (lista.length) limpos.imagens = lista;
+    } else throw new Error(`ajustes: campo desconhecido "${k}" (use ${[...SELETORES, 'tipo', 'imagens'].join(', ')})`);
+  }
+  return limpos;
+}
+
 /**
  * Lê a variável LOJAS: uma lista JSON, por exemplo
  *   [{"id":"loja-a","nome":"Loja A","dominios":"loja-a.com.br","plano":"essencial"},

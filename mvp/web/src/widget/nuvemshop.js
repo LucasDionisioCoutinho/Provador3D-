@@ -10,15 +10,18 @@ const PALAVRAS = [
   // fora do provador: calçados e acessórios
   ['fora', ['tenis', 'chuteira', 'meia', 'meiao', 'bone', 'bola', 'mochila', 'bolsa', 'chinelo', 'sandalia', 'luva', 'caneleira',
     'garrafa', 'squeeze', 'carteira', 'cinto', 'oculos', 'relogio', 'touca', 'gorro', 'necessaire', 'pochete', 'viseira',
-    'kit', 'conjunto']],
-  ['overall', ['vestido', 'macacao', 'macaquinho']],
-  ['lower', ['bermuda', 'short', 'shorts', 'calca', 'jogger', 'legging', 'saia', 'sunga']],
+    'kit', 'conjunto',
+    'shoe', 'sneaker', 'boot', 'sandal', 'slipper', 'sock', 'bag', 'backpack', 'hat', 'cap', 'beanie', 'belt', 'sunglasses',
+    'watch', 'wallet', 'glove', 'scarf', 'bottle']],
+  ['overall', ['vestido', 'macacao', 'macaquinho', 'dress', 'jumpsuit', 'romper', 'overall']],
+  ['lower', ['bermuda', 'short', 'shorts', 'calca', 'jogger', 'legging', 'saia', 'sunga', 'pant', 'pants', 'trouser', 'jean', 'jeans', 'skirt']],
   ['upper', ['camisa', 'camiseta', 'regata', 'blusa', 'polo', 'jaqueta', 'moletom', 'casaco', 'corta-vento', 'corta vento',
-    'agasalho', 'cropped', 'top', 'colete', 'camisete', 't-shirt', 'tshirt', 'sueter', 'cardigan', 'jersey', 'blusao', 'anorak']],
+    'agasalho', 'cropped', 'top', 'colete', 'camisete', 't-shirt', 'tshirt', 'sueter', 'cardigan', 'jersey', 'blusao', 'anorak',
+    'shirt', 'tee', 'blouse', 'hoodie', 'sweatshirt', 'sweater', 'jacket', 'coat', 'tank', 'vest', 'pullover', 'polo']],
 ];
 
 // Peça infantil fica fora em qualquer posição do nome: não pedimos foto de criança.
-const INFANTIL = ['infantil', 'kids', 'kid', 'juvenil', 'baby', 'bebe', 'menino', 'menina'];
+const INFANTIL = ['infantil', 'kids', 'kid', 'juvenil', 'baby', 'bebe', 'menino', 'menina', 'boy', 'boys', 'girl', 'girls', 'toddler'];
 
 /** 'upper' | 'lower' | 'overall' | null (não é roupa que dá para provar). Exportada para teste. */
 export function tipoPeloNome(nome) {
@@ -27,7 +30,8 @@ export function tipoPeloNome(nome) {
   let melhor = null;
   for (const [tipo, lista] of PALAVRAS) {
     for (const p of lista) {
-      const i = n.indexOf(` ${p} `);
+      let i = n.indexOf(` ${p} `);
+      if (i < 0) i = n.indexOf(` ${p}s `); // plural: "calcas", "camisetas", "hoodies"
       if (i >= 0 && (!melhor || i < melhor.i)) melhor = { i, tipo };
     }
   }
