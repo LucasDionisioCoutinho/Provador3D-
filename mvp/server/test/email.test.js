@@ -27,7 +27,7 @@ function lojaCom(plano = 'teste', { email = 'dona@loja.com.br', id = 'loja-e' } 
 }
 
 test('boas-vindas: uma vez só, para loja nova com e-mail; nome da loja escapado no HTML', async () => {
-  const { lojas, criada } = lojaCom('start');
+  const { lojas, criada } = lojaCom('teste');
   const email = emailFalso();
   const r = await rotinaEmails({ lojas, email, agora: new Date(criada.getTime() + 60e3) });
   assert.deepEqual(r.map((x) => x.tipo), ['boas_vindas']);

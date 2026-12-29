@@ -18,6 +18,8 @@ import { ehHumano } from './humano.js';
 import { aceiteValido } from './aceite.js';
 import { rotasNuvemshop } from './nuvemshop.js';
 import { rotasAsaas, criarAsaas } from './asaas.js';
+import { rotasCadastro } from './cadastro.js';
+import { criarEmail } from './email.js';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLICO = path.join(RAIZ, 'public');
@@ -118,6 +120,7 @@ export function criarApp(opcoes = {}) {
     if (r.erro || !r.loja) return res.json({ disponivel: !r.erro && !exigirLoja });
     // Ajustes (seletores CSS) só para sites que a leitura automática não entende; os domínios de
     // imagem ficam aqui no servidor.
+    lojas.marcarVisto(r.loja.id); // loja criada pelo site: a página de instalação mostra que o código já está no ar
     const { imagens, ...ajustes } = lojas.ajustes(r.loja.id);
     res.json({ nome: r.loja.nome, disponivel: lojas.uso(r.loja).disponivel, ...(Object.keys(ajustes).length ? { ajustes } : {}) });
   });
@@ -137,6 +140,8 @@ export function criarApp(opcoes = {}) {
   app.use('/nuvemshop', rotasNuvemshop({ lojas, http: opcoes.httpNuvemshop }));
   // Assinatura paga pelo Asaas (página assinar.html do site) e avisos de pagamento.
   app.use(rotasAsaas({ lojas, asaas: opcoes.asaas || criarAsaas() }));
+  // Cadastro pelo site (criar-conta.html): lojas de qualquer plataforma, com teste grátis.
+  app.use(rotasCadastro({ lojas, email: opcoes.email || criarEmail() }));
   app.use('/roupas', express.static(path.join(PUBLICO, 'roupas'), { maxAge: '1h' }));
 
   // A foto fica só na memória (memoryStorage): nunca vai para o disco.

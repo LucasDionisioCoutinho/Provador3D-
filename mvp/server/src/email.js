@@ -46,6 +46,9 @@ const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julh
 const nomeDoMes = (mes) => `${MESES[Number(mes.slice(5, 7)) - 1]} de ${mes.slice(0, 4)}`;
 const dataCurta = (iso) => new Date(new Date(iso).getTime() - 3 * 3600e3).toISOString().slice(0, 10).split('-').reverse().slice(0, 2).join('/');
 const linkAssinar = (loja) => `${site()}/assinar.html?loja=${encodeURIComponent(loja.id)}`;
+const linkInstalar = (loja) => `${site()}/instalar.html?loja=${encodeURIComponent(loja.id)}`;
+// Lojas da Nuvemshop (ns-123) recebem o botão pelo app; as outras colam o código no site.
+const pelaNuvemshop = (loja) => /^ns-\d+$/.test(loja.id);
 
 // Moldura comum: texto simples, cores da marca, um botão. Funciona nos leitores de e-mail comuns.
 function moldura({ titulo, paragrafos, botao, depois = '', textoDepois = '' }) {
@@ -66,18 +69,54 @@ ${depois}
   return { html, texto };
 }
 
+/** Link para confirmar o e-mail do cadastro feito no site (cadastro.js). */
+export function emailConfirmarCadastro({ nome, link }) {
+  return {
+    assunto: 'Confirme seu e-mail para começar o teste grátis',
+    ...moldura({
+      titulo: 'Falta só confirmar o seu e-mail',
+      paragrafos: [
+        `Recebemos o cadastro da <b>${esc(nome)}</b> na Vestiia. Clique no botão abaixo para confirmar o e-mail e ver o código do provador para colar no seu site.`,
+        'O teste grátis (7 dias ou 30 provas, o que acabar primeiro) começa quando você confirmar. O link vale por 48 horas.',
+        '<span style="color:#666;font-size:13px">Não foi você? É só ignorar este e-mail: nada é criado sem a confirmação.</span>',
+      ],
+      botao: { texto: 'Confirmar e-mail', url: link },
+      textoDepois: '',
+    }),
+  };
+}
+
 export function emailBoasVindas(loja) {
   const { provas } = PLANOS.teste;
+  const teste = loja.plano === 'teste';
+  if (!pelaNuvemshop(loja)) {
+    return {
+      assunto: teste ? 'Seu teste grátis da Vestiia começou' : 'Sua conta na Vestiia está pronta',
+      ...moldura({
+        titulo: `Bem-vinda à Vestiia, ${esc(loja.nome)}!`,
+        paragrafos: [
+          'Falta um passo para o botão <b>"Provar em mim"</b> aparecer nas páginas de roupa da sua loja: colar o código do provador no seu site. Leva 2 minutos e o passo a passo está no botão abaixo.',
+          ...(teste ? [`O seu teste grátis vai até <b>${dataCurta(fimDoTeste(loja))}</b>, com até <b>${provas} provas</b>. Não precisa cadastrar cartão.`] : []),
+          'Se preferir, a gente instala para você: é só responder este e-mail ou chamar no WhatsApp.',
+        ],
+        botao: { texto: 'Ver como instalar', url: linkInstalar(loja) },
+        depois: teste ? `<p style="margin:0;font-size:14px;line-height:1.6">Gostou? <a href="${esc(linkAssinar(loja))}" style="color:#7a00ff">Assine quando quiser</a>, por Pix ou cartão, sem fidelidade.</p>` : '',
+        textoDepois: teste ? `Assinar: ${linkAssinar(loja)}` : '',
+      }),
+    };
+  }
   return {
     assunto: 'Seu provador virtual já está no ar',
     ...moldura({
       titulo: `Bem-vinda à Vestiia, ${esc(loja.nome)}!`,
       paragrafos: [
         'O botão <b>"Provar em mim"</b> já aparece nas páginas de roupa da sua loja. A sua cliente envia uma foto e vê a peça vestida nela em cerca de 15 segundos.',
-        `Você tem <b>7 dias grátis, com até ${provas} provas</b>, para ver o resultado. Não precisa cadastrar cartão.`,
-        'Gostou? Assine quando quiser, por Pix ou cartão, sem fidelidade. Assim o botão continua no ar depois do teste.',
+        ...(teste ? [
+          `Você tem <b>7 dias grátis, com até ${provas} provas</b>, para ver o resultado. Não precisa cadastrar cartão.`,
+          'Gostou? Assine quando quiser, por Pix ou cartão, sem fidelidade. Assim o botão continua no ar depois do teste.',
+        ] : []),
       ],
-      botao: { texto: 'Ver planos e assinar', url: linkAssinar(loja) },
+      botao: teste ? { texto: 'Ver planos e assinar', url: linkAssinar(loja) } : null,
     }),
   };
 }

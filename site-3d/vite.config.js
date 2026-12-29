@@ -22,9 +22,10 @@ export default defineConfig({
   build: {
     // O 3D fica num arquivo à parte, baixado depois da abertura; o aviso de tamanho não se aplica.
     chunkSizeWarningLimit: 600,
-    // Páginas: o site, a que a Nuvemshop abre depois de instalar o app e a de privacidade.
+    // Páginas: o site, a que a Nuvemshop abre depois de instalar o app, privacidade, assinar,
+    // criar conta (cadastro pelo site) e instalar (código para colar no site da loja).
     rolldownOptions: {
-      input: { site: 'index.html', instalado: 'instalado.html', privacidade: 'privacidade.html', assinar: 'assinar.html' },
+      input: { site: 'index.html', instalado: 'instalado.html', privacidade: 'privacidade.html', assinar: 'assinar.html', criarConta: 'criar-conta.html', instalar: 'instalar.html' },
     },
   },
 });

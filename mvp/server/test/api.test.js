@@ -668,7 +668,7 @@ test('turso: o que foi gravado volta quando o servidor reinicia (lojas, provas d
   // "Reinício": banco local novo e vazio, carregado do Turso.
   const depois = abrirBanco(':memory:', espelho());
   const n = await depois.carregar();
-  assert.deepEqual(n, { lojas: 1, eventos: 1, aceites: 1, assinaturas: 0, extras_cobrados: 0, ajustes: 0, contatos: 0, emails: 0 });
+  assert.deepEqual(n, { lojas: 1, eventos: 1, aceites: 1, assinaturas: 0, extras_cobrados: 0, ajustes: 0, contatos: 0, emails: 0, cadastros: 0 });
   const loja = depois.buscar('ns-123');
   assert.equal(loja.plano, 'essencial', 'mudança de plano guardada');
   assert.equal(depois.uso(loja).provas, 2, 'provas do mês continuam contadas');
@@ -677,7 +677,7 @@ test('turso: o que foi gravado volta quando o servidor reinicia (lojas, provas d
   depois.apagar('ns-123');
   await depois.esvaziar();
   const terceiro = abrirBanco(':memory:', espelho());
-  assert.deepEqual(await terceiro.carregar(), { lojas: 0, eventos: 0, aceites: 1, assinaturas: 0, extras_cobrados: 0, ajustes: 0, contatos: 0, emails: 0 }, 'apagar a loja some no Turso; aceite fica');
+  assert.deepEqual(await terceiro.carregar(), { lojas: 0, eventos: 0, aceites: 1, assinaturas: 0, extras_cobrados: 0, ajustes: 0, contatos: 0, emails: 0, cadastros: 0 }, 'apagar a loja some no Turso; aceite fica');
 });
 
 test('turso: falha de rede é tentada de novo, em ordem', async () => {
@@ -690,7 +690,7 @@ test('turso: falha de rede é tentada de novo, em ordem', async () => {
   lojas.registrar('loja-r', 'provou', 'Camisa');
   await lojas.esvaziar();
   const outra = abrirBanco(':memory:', criarEspelho({ url: 'https://x.turso.io', token: 't', http: turso.http }));
-  assert.deepEqual(await outra.carregar(), { lojas: 1, eventos: 1, aceites: 0, assinaturas: 0, extras_cobrados: 0, ajustes: 0, contatos: 0, emails: 0 });
+  assert.deepEqual(await outra.carregar(), { lojas: 1, eventos: 1, aceites: 0, assinaturas: 0, extras_cobrados: 0, ajustes: 0, contatos: 0, emails: 0, cadastros: 0 });
 });
 
 // ---------- Lojas fora da Nuvemshop ----------

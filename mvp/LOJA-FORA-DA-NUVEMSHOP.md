@@ -3,6 +3,26 @@
 Vale para Shopify, WooCommerce, Tray, Loja Integrada, VTEX, Wix, Yampi, Bagy e site próprio.
 Na Nuvemshop nada disso é preciso: a loja instala o app e pronto.
 
+## O jeito normal: a loja se cadastra sozinha
+
+A loja entra em vestiia.com.br/criar-conta.html (botões "Testar grátis" do site), informa nome,
+site e e-mail e confirma o e-mail pelo link que chega. Nessa hora:
+
+- a loja é criada no plano `teste` (7 dias ou 30 provas), com código tirado do site
+  (lojabela.com.br vira `lojabela-com-br`);
+- a página vestiia.com.br/instalar.html?loja=código mostra o código para colar, o passo a passo
+  (Shopify, WordPress, Nuvemshop, Google Tag Manager, outras) e muda para "Tudo certo" quando o
+  código aparece no site;
+- chega o e-mail de boas-vindas com o link dessa página, e você recebe o aviso "Nova loja pelo site".
+
+Proteções: o teste só começa depois de confirmar o e-mail; um teste por site e por e-mail;
+e-mail descartável e endereço de plataforma (myshopify.com, lojavirtualnuvem.com.br...) são
+recusados; no máximo 5 cadastros por hora da mesma conexão. A loja não entra no LOJAS do Render:
+fica guardada no Turso.
+
+## O jeito manual (você cadastra pela variável LOJAS)
+
+Para quando você fecha direto com a loja (plano piloto, combinado à parte) ou ela pede ajuda.
 São quatro passos: conferir o site, cadastrar a loja, mandar a linha de código para o lojista
 e conferir de novo depois de instalado.
 

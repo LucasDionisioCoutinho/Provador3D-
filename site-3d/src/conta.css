@@ -1,0 +1,63 @@
+/* Páginas "Criar conta" e "Instalar". Usam o cartão e os campos de assinar.css. */
+
+.documento .vantagens { list-style: none; padding: 0; margin: 0 0 1.6rem; display: grid; gap: .55rem; }
+.vantagens li { display: flex; gap: .6rem; align-items: flex-start; margin: 0; color: var(--texto); line-height: 1.5; }
+.vantagens svg { flex: none; width: 20px; height: 20px; margin-top: .15rem; fill: none; stroke: var(--azul); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.vantagens b { color: var(--gelo); }
+
+.campo .ajuda { display: block; margin-top: .4rem; font-size: .85rem; color: var(--suave); }
+.dica-conta { margin: 0 0 1.25rem; font-size: .9rem; color: var(--suave); }
+.concluida .dica-conta { max-width: 30rem; margin-inline: auto; }
+.concluida .acoes { display: flex; flex-wrap: wrap; gap: .75rem; justify-content: center; }
+.selo-ok.falhou { background: linear-gradient(145deg, #ff8a5c, #d1452a); box-shadow: 0 0 0 8px rgb(255 120 80 / .14), 0 12px 36px rgb(209 69 42 / .45); }
+.selo-ok.falhou .giro { display: none; }
+.giro { width: 30px; height: 30px; border-radius: 50%; border: 3px solid rgb(255 255 255 / .35); border-top-color: #fff; animation: girar .8s linear infinite; }
+@keyframes girar { to { transform: rotate(360deg); } }
+
+/* Instalar: situação do código no site */
+.situacao {
+  display: flex; gap: .85rem; align-items: flex-start; margin: 0 0 1.6rem; padding: .9rem 1rem;
+  border-radius: 14px; border: 1px solid rgb(255 255 255 / .14); background: rgb(255 255 255 / .04);
+}
+.situacao b { display: block; color: var(--gelo); font-family: var(--titulo); font-weight: 600; }
+.situacao span:not(.luz) { display: block; color: var(--suave); font-size: .92rem; margin-top: .15rem; }
+.luz { flex: none; width: 12px; height: 12px; margin-top: .35rem; border-radius: 50%; background: #f5b83d; box-shadow: 0 0 12px #f5b83d; animation: pulsar-luz 1.6s ease-in-out infinite; }
+@keyframes pulsar-luz { 50% { opacity: .35; } }
+.situacao.ok { border-color: rgb(60 220 140 / .45); background: rgb(60 220 140 / .08); }
+.situacao.ok .luz { background: #3cdc8c; box-shadow: 0 0 12px #3cdc8c; animation: none; }
+.situacao.parado { border-color: rgb(255 120 80 / .45); background: rgb(255 120 80 / .08); }
+.situacao.parado .luz { background: #ff7850; box-shadow: 0 0 12px #ff7850; animation: none; }
+
+/* O código para colar */
+.codigo { display: grid; gap: .75rem; }
+.codigo pre {
+  margin: 0; padding: 1rem; border-radius: 12px; border: 1px solid rgb(255 255 255 / .14); background: rgb(0 0 0 / .35);
+  white-space: pre-wrap; word-break: break-all; font: .85rem/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #cfd3ff;
+}
+.codigo .botao { justify-self: start; }
+
+/* Abas das plataformas: quebram linha no celular, sem rolagem de lado. */
+.abas { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+.abas button {
+  min-height: 40px; padding: .45rem .9rem; border-radius: 999px; border: 1px solid rgb(255 255 255 / .16); background: rgb(255 255 255 / .04);
+  color: var(--texto); font: inherit; font-size: .9rem; cursor: pointer; transition: border-color .2s, background .2s;
+}
+.abas button:hover { border-color: rgb(255 255 255 / .3); }
+.abas button[aria-selected="true"] { color: #fff; border-color: var(--roxo-claro); background: rgb(122 0 255 / .22); }
+.painel ol { margin: 0; padding-left: 1.3rem; }
+.painel li { margin-bottom: .55rem; }
+.painel code, .passo-texto code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .9em; color: #cfd3ff; }
+.passo-texto { margin: 0 0 .75rem; }
+
+/* Teste grátis e assinatura */
+.teste-info {
+  display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; margin: 0 0 1.25rem; padding: 1rem 1.1rem;
+  border-radius: 16px; background: linear-gradient(var(--preto), var(--preto)) padding-box, var(--gradiente) border-box; border: 1px solid transparent;
+}
+.teste-info p { margin: 0; flex: 1 1 16rem; }
+.teste-info b { color: var(--gelo); font-family: var(--titulo); }
+.teste-info .botao { flex: 0 0 auto; }
+.pagina-conta .acoes { display: flex; flex-wrap: wrap; gap: .75rem; }
+.pagina-conta .acoes .botao { flex: 1 1 14rem; }
+
+@media (prefers-reduced-motion: reduce) { .luz, .giro { animation: none; } }

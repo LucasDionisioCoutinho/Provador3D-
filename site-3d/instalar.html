@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0b0f">
+  <meta name="robots" content="noindex">
+  <title>Instalar o provador · Vestiia</title>
+  <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+</head>
+<body class="pagina-texto pagina-conta">
+  <!-- Instalação do provador numa loja criada pelo site (?loja=código; &novo=1 logo depois de
+       confirmar o e-mail): o código para colar, o passo a passo por plataforma e se já está no ar. -->
+  <div class="fundo" aria-hidden="true">
+    <span class="brilho brilho-1"></span>
+    <span class="brilho brilho-2"></span>
+  </div>
+
+  <header class="topo rolado">
+    <div class="caixa topo-linha">
+      <a class="marca" href="/" aria-label="Vestiia, início"><img src="/img/logo-escuro.svg" alt="Vestiia" width="298" height="64"></a>
+      <a class="botao botao-pequeno botao-vidro" href="/">Voltar ao site</a>
+    </div>
+  </header>
+
+  <main class="caixa caixa-estreita texto">
+    <section class="documento vidro assinatura" id="pagina" hidden>
+      <p class="sobre" id="ola">Conta criada</p>
+      <h1>Instale o <span class="gradiente">provador</span></h1>
+      <p class="sub">Cole o código abaixo no seu site <b id="dominio"></b>. Leva 2 minutos.</p>
+
+      <div class="situacao" id="situacao" role="status">
+        <span class="luz" aria-hidden="true"></span>
+        <div><b id="situacao-titulo">Esperando o código no seu site</b><span id="situacao-texto">Depois de colar, abra qualquer página do seu site. Esta tela muda sozinha.</span></div>
+      </div>
+
+      <fieldset class="grupo">
+        <legend>1. Copie o código</legend>
+        <div class="codigo">
+          <pre><code id="codigo"></code></pre>
+          <button class="botao botao-pequeno" type="button" id="copiar">Copiar código</button>
+        </div>
+      </fieldset>
+
+      <fieldset class="grupo">
+        <legend>2. Cole no seu site</legend>
+        <div class="abas" role="tablist" aria-label="Plataforma da loja">
+          <button type="button" role="tab" id="aba-shopify" aria-controls="p-shopify" aria-selected="true">Shopify</button>
+          <button type="button" role="tab" id="aba-wordpress" aria-controls="p-wordpress" aria-selected="false" tabindex="-1">WordPress / WooCommerce</button>
+          <button type="button" role="tab" id="aba-nuvemshop" aria-controls="p-nuvemshop" aria-selected="false" tabindex="-1">Nuvemshop</button>
+          <button type="button" role="tab" id="aba-gtm" aria-controls="p-gtm" aria-selected="false" tabindex="-1">Google Tag Manager</button>
+          <button type="button" role="tab" id="aba-outra" aria-controls="p-outra" aria-selected="false" tabindex="-1">Outra plataforma</button>
+        </div>
+
+        <div class="painel" role="tabpanel" id="p-shopify" aria-labelledby="aba-shopify">
+          <ol>
+            <li>No painel da Shopify, abra <b>Loja virtual › Temas</b>.</li>
+            <li>No tema publicado, clique em <b>⋯ › Editar código</b>.</li>
+            <li>Na pasta <b>layout</b>, abra o arquivo <b>theme.liquid</b>.</li>
+            <li>Cole o código logo antes de <code>&lt;/head&gt;</code> e clique em <b>Salvar</b>.</li>
+          </ol>
+        </div>
+        <div class="painel" role="tabpanel" id="p-wordpress" aria-labelledby="aba-wordpress" hidden>
+          <ol>
+            <li>No painel do WordPress, vá em <b>Plugins › Adicionar novo</b>, procure <b>WPCode</b> e instale (é grátis).</li>
+            <li>Abra <b>Code Snippets › Header &amp; Footer</b>.</li>
+            <li>Cole o código no campo <b>Header</b> e clique em <b>Salvar</b>.</li>
+          </ol>
+        </div>
+        <div class="painel" role="tabpanel" id="p-nuvemshop" aria-labelledby="aba-nuvemshop" hidden>
+          <ol>
+            <li>Se a sua loja já usa o <b>Google Tag Manager</b>, siga a aba <b>Google Tag Manager</b>: funciona igual na Nuvemshop.</li>
+            <li>Não usa? Chame a gente no WhatsApp que instalamos para você, sem custo.</li>
+          </ol>
+        </div>
+        <div class="painel" role="tabpanel" id="p-gtm" aria-labelledby="aba-gtm" hidden>
+          <ol>
+            <li>No Google Tag Manager, abra o contêiner do seu site e clique em <b>Tags › Nova</b>.</li>
+            <li>Em <b>Configuração da tag</b>, escolha <b>HTML personalizado</b> e cole o código.</li>
+            <li>Em <b>Acionamento</b>, escolha <b>All Pages</b> (todas as páginas) e salve.</li>
+            <li>Clique em <b>Enviar</b> e depois em <b>Publicar</b>.</li>
+          </ol>
+        </div>
+        <div class="painel" role="tabpanel" id="p-outra" aria-labelledby="aba-outra" hidden>
+          <ol>
+            <li>No painel da sua loja, procure uma opção como <b>Scripts</b>, <b>Códigos externos</b>, <b>HTML personalizado</b> ou <b>Cabeçalho (head)</b>.</li>
+            <li>Cole o código lá e salve. Ele precisa estar em todas as páginas.</li>
+            <li>Não achou? Chame a gente no WhatsApp que instalamos para você, sem custo.</li>
+          </ol>
+        </div>
+      </fieldset>
+
+      <fieldset class="grupo">
+        <legend>3. Veja funcionando</legend>
+        <p class="passo-texto">Abra uma página de roupa da sua loja: o botão <b>“Provar em mim”</b> aparece abaixo do botão de comprar, com as cores da loja. Faça uma prova com a sua foto para ver o que as clientes vão ver.</p>
+        <p class="dica-conta">O botão aparece só em peças de roupa. Calçados, acessórios e peças infantis ficam de fora.</p>
+      </fieldset>
+
+      <div class="teste-info" id="teste-info" hidden>
+        <p><b id="teste-titulo"></b><span id="teste-texto"></span></p>
+        <a class="botao" id="assinar" href="/assinar.html">Ver planos e assinar</a>
+      </div>
+
+      <div class="acoes">
+        <a class="botao botao-vidro" data-wa="Olá! Criei a conta na Vestiia e quero ajuda para instalar o provador na minha loja." href="#">Quero ajuda para instalar</a>
+      </div>
+      <p class="nota">Guarde esta página: o link também está no e-mail de boas-vindas.</p>
+    </section>
+
+    <section class="documento vidro assinatura concluida" id="erro" hidden>
+      <div class="selo-ok falhou" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 7v6"/><path d="M12 17h.01"/></svg>
+      </div>
+      <h1>Loja não encontrada</h1>
+      <p class="sub" id="erro-texto">Confira o link do e-mail de boas-vindas ou crie a conta da sua loja.</p>
+      <div class="acoes">
+        <a class="botao" href="/criar-conta.html">Criar conta grátis</a>
+        <a class="botao botao-vidro" data-wa="Olá! Preciso de ajuda com a minha conta na Vestiia." href="#">Falar no WhatsApp</a>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/src/instalar.js"></script>
+</body>
+</html>

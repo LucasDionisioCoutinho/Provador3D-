@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0b0f">
+  <meta name="description" content="Crie a conta da sua loja na Vestiia e teste grátis o provador virtual por 7 dias, com até 30 provas. Sem cartão.">
+  <title>Criar conta · Vestiia</title>
+  <link rel="canonical" href="https://vestiia.com.br/criar-conta.html">
+  <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+</head>
+<body class="pagina-texto pagina-conta">
+  <!-- Cadastro da loja pelo site (qualquer plataforma). Três telas: o formulário, "confira seu e-mail"
+       e a confirmação (?confirmar=código, o link do e-mail), que leva para instalar.html. -->
+  <div class="fundo" aria-hidden="true">
+    <span class="brilho brilho-1"></span>
+    <span class="brilho brilho-2"></span>
+  </div>
+
+  <header class="topo rolado">
+    <div class="caixa topo-linha">
+      <a class="marca" href="/" aria-label="Vestiia, início"><img src="/img/logo-escuro.svg" alt="Vestiia" width="298" height="64"></a>
+      <a class="botao botao-pequeno botao-vidro" href="/">Voltar ao site</a>
+    </div>
+  </header>
+
+  <main class="caixa caixa-estreita texto">
+    <form class="documento vidro assinatura" id="form" novalidate>
+      <h1>Teste grátis a <span class="gradiente">Vestiia</span></h1>
+      <p class="sub">Crie a conta da sua loja em 1 minuto. Sem cartão.</p>
+
+      <ul class="vantagens">
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span><b>7 dias grátis</b> ou 30 provas, o que acabar primeiro</span></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Funciona em <b>qualquer loja</b>: Shopify, WordPress, Nuvemshop, site próprio…</span></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Depois do teste, assine só se gostar. Sem fidelidade.</span></li>
+      </ul>
+
+      <fieldset class="grupo">
+        <legend>Dados da loja</legend>
+        <label class="campo">
+          <span>Nome da loja</span>
+          <input name="nome" type="text" autocomplete="organization" maxlength="80" required>
+        </label>
+        <label class="campo">
+          <span>Endereço do site da loja</span>
+          <input name="site" type="text" inputmode="url" autocomplete="url" placeholder="minhaloja.com.br" maxlength="120" required>
+        </label>
+        <label class="campo">
+          <span>Seu e-mail</span>
+          <input name="email" type="email" autocomplete="email" maxlength="120" required>
+          <small class="ajuda">Enviamos um link para confirmar. Os avisos do teste também chegam nele.</small>
+        </label>
+      </fieldset>
+
+      <div id="captcha" class="captcha"></div>
+      <p class="erro-msg" id="erro" role="alert" hidden></p>
+
+      <button class="botao botao-grande" type="submit" id="enviar">Criar conta grátis</button>
+      <p class="nota">Ao criar a conta, você concorda com a nossa <a href="/privacidade.html">política de privacidade</a>. Prefere ajuda? <a data-wa="Olá! Quero testar a Vestiia grátis na minha loja." href="#">Fale com a gente no WhatsApp</a>.</p>
+    </form>
+
+    <section class="documento vidro assinatura concluida" id="enviado" hidden>
+      <div class="selo-ok" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4 7l8 6 8-6"/></svg>
+      </div>
+      <h1>Confira seu <span class="gradiente">e-mail</span></h1>
+      <p class="sub">Enviamos um link para <b id="para"></b>. Clique nele para confirmar e ver o código do provador para o seu site.</p>
+      <p class="dica-conta">Não chegou em 2 minutos? Veja as pastas Spam e Promoções. O e-mail vem de contato@vestiia.com.br.</p>
+      <div class="acoes">
+        <button class="botao botao-vidro" type="button" id="corrigir">Corrigir o e-mail</button>
+        <a class="botao botao-vidro" data-wa="Olá! Criei a conta na Vestiia e o e-mail de confirmação não chegou." href="#">Falar no WhatsApp</a>
+      </div>
+    </section>
+
+    <section class="documento vidro assinatura concluida" id="confirmando" hidden>
+      <div class="selo-ok carregando" aria-hidden="true"><span class="giro"></span></div>
+      <h1 id="confirmando-titulo">Confirmando…</h1>
+      <p class="sub" id="confirmando-texto" role="status">Só um instante: estamos criando a conta da sua loja.</p>
+      <div class="acoes" id="confirmando-acoes" hidden>
+        <a class="botao" href="/criar-conta.html">Fazer o cadastro de novo</a>
+        <a class="botao botao-vidro" data-wa="Olá! Tentei confirmar o cadastro na Vestiia e não consegui." href="#">Falar no WhatsApp</a>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/src/criar-conta.js"></script>
+</body>
+</html>

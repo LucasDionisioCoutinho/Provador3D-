@@ -76,12 +76,25 @@ const ESQUEMA = [`
       loja TEXT NOT NULL, tipo TEXT NOT NULL, chave TEXT NOT NULL,
       quando TEXT NOT NULL, situacao TEXT NOT NULL DEFAULT 'enviado',
       PRIMARY KEY (loja, tipo, chave)
+    )`, `
+    -- Cadastro pelo site (cadastro.js): a loja informa nome, site e e-mail e confirma o e-mail
+    -- pelo link. Só o resumo (SHA-256) do código do link fica aqui, nunca o código.
+    CREATE TABLE IF NOT EXISTS cadastros (
+      token TEXT PRIMARY KEY,         -- SHA-256 do código do link de confirmação
+      nome TEXT NOT NULL,
+      dominio TEXT NOT NULL,
+      email TEXT NOT NULL,
+      criado_em TEXT NOT NULL,
+      loja TEXT NOT NULL DEFAULT '',          -- código da loja criada ao confirmar
+      confirmado_em TEXT NOT NULL DEFAULT '',
+      visto_em TEXT NOT NULL DEFAULT ''       -- primeira vez que o código apareceu no site da loja
     )`];
 const TABELAS = {
   lojas: ['id', 'nome', 'dominios', 'plano', 'extra', 'ativa', 'criada_em'], eventos: ['loja', 'dia', 'tipo', 'peca', 'qtd'], aceites: ['quando', 'canal', 'versao', 'prova'],
   assinaturas: ['loja', 'cliente', 'assinatura', 'plano', 'forma', 'situacao', 'pago_ate', 'criada_em'], extras_cobrados: ['loja', 'mes', 'pagamento', 'valor'],
   ajustes: ['loja', 'dados'],
   contatos: ['loja', 'email', 'origem', 'atualizado_em'], emails: ['loja', 'tipo', 'chave', 'quando', 'situacao'],
+  cadastros: ['token', 'nome', 'dominio', 'email', 'criado_em', 'loja', 'confirmado_em', 'visto_em'],
 };
 // Dias depois do fim do período pago em que o botão ainda fica no ar (tempo para o Pix cair).
 export const CARENCIA_DIAS = Number(process.env.CARENCIA_DIAS || 5);
@@ -141,6 +154,16 @@ function criarLojas(db, espelho) {
     emailEnviado: db.prepare('SELECT * FROM emails WHERE loja = ? AND tipo = ? AND chave = ?'),
     registrarEmail: db.prepare('INSERT OR IGNORE INTO emails (loja, tipo, chave, quando, situacao) VALUES (?, ?, ?, ?, ?)'),
     apagarEmails: db.prepare('DELETE FROM emails WHERE loja = ?'),
+    contatoPorEmail: db.prepare('SELECT loja FROM contatos WHERE email = ? LIMIT 1'),
+    cadastro: db.prepare('SELECT * FROM cadastros WHERE token = ?'),
+    cadastroDaLoja: db.prepare("SELECT * FROM cadastros WHERE loja = ? AND loja <> ''"),
+    cadastroConfirmadoPorEmail: db.prepare("SELECT loja FROM cadastros WHERE email = ? AND loja <> '' LIMIT 1"),
+    apagarPendentes: db.prepare("DELETE FROM cadastros WHERE loja = '' AND (email = ? OR dominio = ? OR criado_em < ?)"),
+    pendenteRecente: db.prepare("SELECT criado_em FROM cadastros WHERE loja = '' AND email = ? AND dominio = ? ORDER BY criado_em DESC LIMIT 1"),
+    inserirCadastro: db.prepare('INSERT INTO cadastros (token, nome, dominio, email, criado_em) VALUES (?, ?, ?, ?, ?)'),
+    confirmarCadastro: db.prepare("UPDATE cadastros SET loja = ?, confirmado_em = ? WHERE token = ? AND loja = ''"),
+    marcarVisto: db.prepare("UPDATE cadastros SET visto_em = ? WHERE loja = ? AND visto_em = ''"),
+    apagarCadastros: db.prepare('DELETE FROM cadastros WHERE loja = ?'),
     porPeca: db.prepare("SELECT peca, SUM(qtd) AS n FROM eventos WHERE loja = ? AND dia LIKE ? AND tipo = 'provou' GROUP BY peca ORDER BY n DESC LIMIT ?"),
   };
   // Grava no arquivo local e manda a mesma gravação para o Turso (se houver).
@@ -223,6 +246,7 @@ function criarLojas(db, espelho) {
      * ficam: não têm dado de ninguém e são a prova de que cada foto foi enviada com concordância.
      */
     apagar(id) {
+      gravar(q.apagarCadastros, [id]);
       gravar(q.apagarEmails, [id]);
       gravar(q.apagarContato, [id]);
       gravar(q.apagarAjustes, [id]);
@@ -257,6 +281,27 @@ function criarLojas(db, espelho) {
       gravar(q.salvarContato, [id, e, origem, new Date().toISOString()]);
       return q.contato.get(id);
     },
+    /** O e-mail já é contato de alguma loja (ou já confirmou um cadastro)? */
+    emailEmUso: (email) => !!(q.contatoPorEmail.get(String(email || '').toLowerCase()) || q.cadastroConfirmadoPorEmail.get(String(email || '').toLowerCase())),
+
+    // ---------- Cadastro pelo site (cadastro.js) ----------
+    /** Guarda um cadastro esperando a confirmação do e-mail (troca o anterior do mesmo e-mail ou site). */
+    salvarCadastro({ token, nome, dominio, email }, quando = new Date()) {
+      const velho = new Date(quando.getTime() - 7 * 24 * 3600e3).toISOString(); // limpa pendentes antigos
+      gravar(q.apagarPendentes, [email, dominio, velho]);
+      gravar(q.inserirCadastro, [token, nome, dominio, email, quando.toISOString()]);
+    },
+    /** Quando foi o último pedido ainda pendente deste e-mail para este site (ou null). */
+    pendenteRecente: (email, dominio) => q.pendenteRecente.get(email, dominio)?.criado_em || null,
+    cadastro: (token) => q.cadastro.get(String(token || '')) || null,
+    cadastroDaLoja: (loja) => q.cadastroDaLoja.get(String(loja || '')) || null,
+    confirmarCadastro(token, loja, quando = new Date()) { gravar(q.confirmarCadastro, [loja, quando.toISOString(), token]); },
+    /** O código da loja apareceu no site dela (a 1ª vez fica registrada; as outras não gravam nada). */
+    marcarVisto(loja, quando = new Date()) {
+      const c = q.cadastroDaLoja.get(loja);
+      if (c && !c.visto_em) gravar(q.marcarVisto, [quando.toISOString(), loja]);
+    },
+
     emailEnviado: (loja, tipo, chave = '') => !!q.emailEnviado.get(loja, tipo, chave),
     registrarEmail: (loja, tipo, chave = '', quando = new Date(), situacao = 'enviado') => gravar(q.registrarEmail, [loja, tipo, chave, quando.toISOString(), situacao]),
 
@@ -332,7 +377,7 @@ export function pagoEmDia(assinatura, quando = new Date()) {
 }
 
 // "https://www.Loja.com.br/x, loja.com.br" -> ["www.loja.com.br", "loja.com.br"]
-function normalizarDominios(texto) {
+export function normalizarDominios(texto) {
   const lista = Array.isArray(texto) ? texto : String(texto || '').split(',');
   return [...new Set(lista.map((d) => d.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/[/:].*$/, '')).filter((d) => /^[a-z0-9.-]+\.[a-z]{2,}$/.test(d)))];
 }
