@@ -169,3 +169,18 @@ test('relatório de loja em teste não fala em "provas no mês" do plano', () =>
   const { html } = emailRelatorio({ id: 'x', nome: 'X', plano: 'teste' }, { mes: '2027-03', plano: 'Teste grátis', limite: 30, botao: 5, abriu: 1, provou: 1, comprou_apos_prova: 0, taxaAbertura: 20, taxaCompraAposProva: 0, pecas: [] });
   assert.doesNotMatch(html, /provas no mês/);
 });
+
+test('avisos para o dono: por e-mail no contato@ (ou AVISO_EMAIL); "off" desliga; sem chave, só log', async () => {
+  const { enviarAviso } = await import('../src/avisos.js');
+  const email = emailFalso();
+  enviarAviso('Loja <X> criou a conta pelo site.', 'Nova loja pelo site', { email });
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(email.enviados.length, 1);
+  assert.equal(email.enviados[0].para, 'contato@vestiia.com.br');
+  assert.equal(email.enviados[0].assunto, 'Aviso Vestiia: Nova loja pelo site');
+  assert.match(email.enviados[0].html, /Loja &lt;X&gt;/);
+  process.env.AVISO_EMAIL = 'off';
+  try { enviarAviso('nada', 'x', { email }); } finally { delete process.env.AVISO_EMAIL; }
+  assert.equal(email.enviados.length, 1);
+  enviarAviso('nada', 'x', { email: { ativo: false, enviar: () => assert.fail('não devia enviar') } });
+});
